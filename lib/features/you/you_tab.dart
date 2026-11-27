@@ -29,6 +29,7 @@ import 'appearance_page.dart';
 import 'decide_screen.dart';
 import 'history_page.dart';
 import 'memories_page.dart';
+import 'reels_page.dart';
 import 'reminders_page.dart';
 import 'search_page.dart';
 import 'your_week_page.dart';
@@ -152,9 +153,9 @@ class _YouTabState extends State<YouTab> {
       ));
 
   static String _levelWords(String l) => switch (l) {
-        'QUIETER' => 'Quieter: a morning briefing, an evening wrap-up and the Sunday review',
+        'QUIETER' => 'Quieter: only things that are due',
         'SILENT' => 'Silent: only the reminders you set',
-        _ => 'Normal: briefing, nudges for what you planned, follow-ups, wrap-up',
+        _ => 'Normal: things that are due, one message when your free time starts, follow-ups',
       };
 
   Future<void> _speakUp(BuildContext themed) async {
@@ -219,6 +220,7 @@ class _YouTabState extends State<YouTab> {
       _Entry(Icons.auto_awesome_outlined, 'What Ally remembers', 'In your own words; private, still true, or forget', () => _push(MemoriesPage(repo: _repo))),
       _Entry(Icons.history_rounded, 'History', 'Everything Ally did, with Undo', () => _push(HistoryPage(repo: _repo))),
       _Entry(Icons.call_split_rounded, 'Help me decide', 'Two options, a suggestion, a check-in', () => _push(DecideScreen(repo: _repo))),
+      _Entry(Icons.pause_circle_outline_rounded, 'Pause before Reels', 'A breath before Reels and Shorts', () => _push(const ReelsPage())),
       _Entry(Icons.campaign_outlined, 'How much Ally speaks up', 'Normal, quieter or silent', () => _speakUp(themed)),
       _Entry(Icons.tune_rounded, 'How Ally works for you', 'What it helps with most, and how it talks', () => _push(AllyWorksPage(repo: _repo))),
       _Entry(Icons.schedule_rounded, 'Your normal day', 'Work hours, sleep, free time', () => _push(const YourWeekPage())),

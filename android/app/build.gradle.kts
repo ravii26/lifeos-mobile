@@ -60,4 +60,5 @@ dependencies {
     // Home-screen widget (Glance) + its WorkManager-based periodic refresh.
     implementation("androidx.glance:glance-appwidget:1.1.1")
     implementation("androidx.work:work-runtime-ktx:2.9.1")
+    testImplementation("junit:junit:4.13.2")
 }

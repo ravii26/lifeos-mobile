@@ -3,4 +3,6 @@
     <!-- App Actions / static shortcut labels (see res/xml/shortcuts.xml) -->
     <string name="shortcut_add_to_dump_short">Add to Ally</string>
     <string name="shortcut_add_to_dump_long">Add to Ally</string>
+    <string name="reels_pause_label">Ally: pause before Reels</string>
+    <string name="reels_pause_description">Shows a short pause when Reels (Instagram) or Shorts (YouTube) is on screen. It only notices that these are open. It does not read, keep or send anything you see or type.</string>
 </resources>

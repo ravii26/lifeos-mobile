@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../features/firstrun/setup_store.dart';
 import '../../data/models/chat.dart';
 import '../../data/models/habit.dart';
 import '../../data/models/tonight.dart';
@@ -57,7 +58,7 @@ class NotificationService {
     'ally_proactive',
     'From Ally',
     color: _tint,
-    channelDescription: 'Your briefing, nudges for what you planned, and the evening wrap-up',
+    channelDescription: 'When your free time starts, and things you asked to be told about',
     importance: Importance.high,
     priority: Priority.high,
     styleInformation: BigTextStyleInformation(''),
@@ -473,9 +474,11 @@ class NotificationService {
     await _plugin.cancel(morningId);
     if (await isPaused()) return;
     final now = DateTime.now();
+    // Switched off on "When Ally speaks up": not scheduled.
+    final moments = await SetupStore.moments();
     var slot = 0;
     for (final raw in (agenda['items'] as List? ?? const [])) {
-      if (raw is! Map || slot >= _agendaSlots) continue;
+      if (raw is! Map || slot >= _agendaSlots || !SetupStore.allows(moments, '${raw['kind']}')) continue;
       final at = DateTime.tryParse('${raw['at']}')?.toLocal();
       if (at == null || !at.isAfter(now)) continue;
       final actions = <AndroidNotificationAction>[
@@ -553,6 +556,14 @@ class NotificationService {
       switch (action) {
         case 'AG_DONE' || 'AG_SKIP':
           if (id == null) return true;
+          // One of their own planned things: the id is its words. "Not now" only closes it.
+          if ('${p['s']}' == 'ENTRY') {
+            if (action == 'AG_DONE') {
+              await repo.markPlanDone(id, null);
+              await _plugin.show(r.id ?? agendaBase, 'Kept.', id, const NotificationDetails(android: _agendaChannel));
+            }
+            break;
+          }
           await repo.respondNow('${p['s'] ?? 'TASK'}', id, action == 'AG_DONE' ? 'DONE' : 'SKIP',
               minutes: (p['m'] as num?)?.toInt(), count: (p['c'] as num?)?.toInt());
           if (action == 'AG_DONE') {

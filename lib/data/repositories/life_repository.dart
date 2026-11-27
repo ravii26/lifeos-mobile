@@ -1745,4 +1745,19 @@ class LifeRepository {
   /// Returns the Undo id.
   Future<String?> removeEntry(String id) async => ((await _api.delete('/entries/$id')) as Json?)?['activityId'] as String?;
 
+
+  /// Today's planned things from what they gave, and the line about now.
+  Future<Json> ownToday() async => (await _api.get('/entries/today')) as Json;
+
+  /// One of them was done: kept as something that happened. Returns the Undo id.
+  Future<String?> markPlanDone(String title, String? topic) async => ((await _api.post('/entries/done', body: {'title': title, 'topic': topic})) as Json?)?['activityId'] as String?;
+
+
+  /// The words in a PDF or photo, to check before they are read. Returns {text, cut}.
+  Future<Json> readGivenFile(String path, {required String filename, required String mimeType}) async {
+    final parts = mimeType.split('/');
+    final form = FormData.fromMap({'file': await MultipartFile.fromFile(path, filename: filename, contentType: DioMediaType(parts.first, parts.last))});
+    return (await _api.post('/entries/read-file', body: form)) as Json;
+  }
+
 }

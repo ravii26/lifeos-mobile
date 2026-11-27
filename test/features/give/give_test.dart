@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:lifeos_mobile/core/api/api_exception.dart';
 import 'package:lifeos_mobile/data/repositories/life_repository.dart';
 import 'package:lifeos_mobile/design/components.dart';
+import 'package:lifeos_mobile/features/give/file_picking.dart';
 import 'package:lifeos_mobile/features/give/give_screen.dart';
 import 'package:lifeos_mobile/features/give/given_item.dart';
 import 'package:lifeos_mobile/features/give/kept_screen.dart';
@@ -36,6 +37,13 @@ class _Repo implements LifeRepository {
   }
 
   @override
+  Future<Map<String, dynamic>> readGivenFile(String path, {required String filename, required String mimeType}) async {
+    calls.add('file:$filename:$mimeType');
+    if (fail != null) throw fail!;
+    return {'text': 'Thursday: sports day', 'cut': false};
+  }
+
+  @override
   Future<void> undo(String activityId) async => calls.add('undo:$activityId');
 
   @override
@@ -51,6 +59,14 @@ class _Repo implements LifeRepository {
 
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+class _Files implements FilePicking {
+  PickedFile? picked = (path: '/tmp/x.pdf', name: 'timetable.pdf', mimeType: 'application/pdf');
+  @override
+  Future<PickedFile?> pdf() async => picked;
+  @override
+  Future<PickedFile?> photo({required bool camera}) async => picked == null ? null : (path: '/tmp/x.jpg', name: 'page.jpg', mimeType: 'image/jpeg');
 }
 
 Future<void> _show(WidgetTester t, Widget screen, {Size size = const Size(360, 800), double textScale = 1}) async {
@@ -105,6 +121,23 @@ void main() {
     await _tap(t, find.text('Undo'));
     expect(repo.calls.last, 'undo:act1');
     await t.pump(const Duration(seconds: 8));
+  });
+
+  testWidgets('a PDF or photo becomes words in the box, to check before anything', (t) async {
+    final repo = _Repo();
+    final files = _Files();
+    await _show(t, GiveScreen(repo: repo, files: files));
+    await t.enterText(find.byType(TextField), 'School');
+    await _tap(t, find.text('PDF'));
+    expect(repo.calls, ['file:timetable.pdf:application/pdf']);
+    expect(t.widget<TextField>(find.byType(TextField)).controller!.text, 'School\n\nThursday: sports day');
+    expect(find.textContaining('This is what I could read'), findsOneWidget);
+    expect(repo.saved, isNull);
+    await _tap(t, find.text('Photo'));
+    expect(repo.calls.last, 'file:page.jpg:image/jpeg');
+    files.picked = null;
+    await _tap(t, find.text('PDF'));
+    expect(repo.calls.length, 2, reason: 'choosing nothing does nothing');
   });
 
   testWidgets('an error keeps what was typed; an old server says what it needs', (t) async {

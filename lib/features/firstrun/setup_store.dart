@@ -34,6 +34,23 @@ class SetupStore {
     } catch (_) {}
   }
 
+  /// Which switch of "When Ally speaks up" covers a message from the server.
+  static const _switchFor = {'MORNING': 'morningCard', 'FREE': 'freeTime', 'DUE': 'due'};
+
+  /// The choices made at setup; empty (all on) when setup was not done here.
+  static Future<Map<String, bool>> moments() async {
+    try {
+      final raw = (await SharedPreferences.getInstance()).getString(key);
+      if (raw == null) return const {};
+      return (((jsonDecode(raw) as Json)['moments'] as Map?) ?? const {}).cast<String, bool>();
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  /// May a message of this kind be scheduled?
+  static bool allows(Map<String, bool> moments, String kind) => moments[_switchFor[kind]] != false;
+
   /// The profile, or null when setup has not been done on this phone.
   static Future<Profile?> load() async {
     try {

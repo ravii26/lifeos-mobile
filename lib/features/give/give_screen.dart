@@ -7,6 +7,7 @@ import '../../design/components.dart';
 import '../../design/tokens.dart';
 import '../../design/type.dart';
 import '../talk/voice_input.dart';
+import 'file_picking.dart';
 import 'given_item.dart';
 import 'kept_screen.dart';
 
@@ -16,7 +17,8 @@ import 'kept_screen.dart';
 class GiveScreen extends StatefulWidget {
   final LifeRepository repo;
   final VoiceInput? voice;
-  const GiveScreen({super.key, required this.repo, this.voice});
+  final FilePicking files;
+  const GiveScreen({super.key, required this.repo, this.voice, this.files = const FilePicking()});
 
   @override
   State<GiveScreen> createState() => _GiveScreenState();
@@ -30,6 +32,9 @@ class _GiveScreenState extends State<GiveScreen> {
   bool _listening = false;
   bool _busy = false;
   String? _error;
+
+  /// Said under the box after reading a file.
+  String? _fromFile;
 
   /// Null while typing; the list once read.
   List<GivenItem>? _items;
@@ -84,6 +89,7 @@ class _GiveScreenState extends State<GiveScreen> {
     final repo = widget.repo;
     setState(() {
       _items = null;
+      _fromFile = null;
       _text.clear();
     });
     showAllyToast(
@@ -99,6 +105,26 @@ class _GiveScreenState extends State<GiveScreen> {
               }
             },
     );
+  });
+
+  /// A PDF or photo → its words in the box, for them to check and correct first.
+  Future<void> _attach(Future<PickedFile?> Function() pick) => _run(() async {
+    final PickedFile? file;
+    try {
+      file = await pick();
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Couldn’t open that here. You can type or paste the text.');
+      return;
+    }
+    if (file == null) return;
+    final r = await widget.repo.readGivenFile(file.path, filename: file.name, mimeType: file.mimeType);
+    if (!mounted) return;
+    final before = _text.text.trim();
+    final read = '${before.isEmpty ? '' : '$before\n\n'}${r['text']}';
+    setState(() {
+      _text.text = read.length > _max ? read.substring(0, _max) : read;
+      _fromFile = r['cut'] == true || read.length > _max ? 'Only the first part fitted. Send the rest separately.' : 'This is what I could read. Check it, then tap “Read it”.';
+    });
   });
 
   Future<void> _listen() async {
@@ -223,8 +249,10 @@ class _GiveScreenState extends State<GiveScreen> {
   List<Widget> _typing(BuildContext themed, AllyColors c) => [
     Text('Give Ally something', style: AllyType.h1(color: c.ink)),
     const SizedBox(height: Sp.x2),
-    Text('A few words or a whole document, about anything. You check what it understood before it is saved.', style: AllyType.body(color: c.muted)),
+    Text('A few words, a photo or a PDF, about anything. You check what it understood before it is saved.', style: AllyType.body(color: c.muted)),
     const SizedBox(height: Sp.x4),
+    if (_error != null) ...[AllyNote(_error!), const SizedBox(height: Sp.x3)],
+    if (_fromFile != null && !_busy) ...[AllyNote(_fromFile!), const SizedBox(height: Sp.x3)],
     if (_busy)
       const AllySkeleton(height: 160, radius: Rad.card)
     else ...[
@@ -241,12 +269,14 @@ class _GiveScreenState extends State<GiveScreen> {
         spacing: Sp.x2,
         runSpacing: Sp.x2,
         children: [
+          AllyButton('Photo', kind: AllyButtonKind.secondary, icon: Icons.photo_camera_outlined, onPressed: () => _attach(() => widget.files.photo(camera: true))),
+          AllyButton('Picture from phone', kind: AllyButtonKind.secondary, icon: Icons.image_outlined, onPressed: () => _attach(() => widget.files.photo(camera: false))),
+          AllyButton('PDF', kind: AllyButtonKind.secondary, icon: Icons.picture_as_pdf_outlined, onPressed: () => _attach(widget.files.pdf)),
           AllyButton(_listening ? 'Stop' : 'Speak instead', kind: AllyButtonKind.secondary, icon: _listening ? Icons.stop_rounded : Icons.mic_rounded, onPressed: _listening ? _stopListening : _listen),
           AllyButton('What Ally keeps', kind: AllyButtonKind.ghost, onPressed: () => Navigator.of(themed).push(MaterialPageRoute<void>(builder: (_) => KeptScreen(repo: widget.repo)))),
         ],
       ),
     ],
-    if (_error != null) ...[const SizedBox(height: Sp.x3), AllyNote(_error!)],
   ];
 
   List<Widget> _check(BuildContext themed, AllyColors c, List<GivenItem> items) => [

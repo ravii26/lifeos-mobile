@@ -24,6 +24,7 @@ import '../you/decide_screen.dart';
 import 'day_sheets.dart';
 import 'day_shape.dart';
 import 'today_sheets.dart';
+import 'own_today_card.dart';
 import 'rules_today_card.dart';
 
 /// Today: the day as a dial, the free time in it, one thing to do, and the
@@ -494,6 +495,7 @@ class _TodayScreenState extends State<TodayScreen> {
                   ),
                 ]),
                 RulesTodayCard(repo: _repo, clock: widget.clock),
+                OwnTodayCard(repo: _repo),
                 _list(themed, c, open),
                 if (!s.extras.isEmpty) AnytimeToday(extras: s.extras, busy: s.busy, cubit: cubit),
                 if (s.prep.isNotEmpty) _prep(c, s),

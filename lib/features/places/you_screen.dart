@@ -270,9 +270,9 @@ class _YouScreenState extends State<YouScreen> {
       );
 
   static String _levelLine(String level) => switch (level) {
-        'QUIETER' => 'Quieter: morning briefing, evening wrap-up and Sunday review',
+        'QUIETER' => 'Quieter: only things that are due',
         'SILENT' => 'Silent: only the reminders you set',
-        _ => 'Normal: briefing, nudges for what you planned, follow-ups, wrap-up',
+        _ => 'Normal: things that are due, one message when your free time starts, follow-ups',
       };
 
   // Normal / Quieter / Silent (ADR 0027). Applies right away to what's scheduled.

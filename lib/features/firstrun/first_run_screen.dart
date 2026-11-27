@@ -588,8 +588,8 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
             ],
           ]),
         ),
-        // True until the moments are built (ALLY.md, Stage 2).
-        Text('These start in a coming update. Your choices are kept.', style: AllyType.small(color: c.faint)),
+        // The Reels pause needs its own consent and an Android permission.
+        Text('The pause before Reels is turned on in You, where Android’s permission is explained.', style: AllyType.small(color: c.faint)),
         ?err,
       ];
 
