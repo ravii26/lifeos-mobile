@@ -113,19 +113,8 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
-        <!-- The pause before Reels and Shorts. Off until turned on in Ally and in Android's accessibility settings. -->
-        <service
-            android:name=".reels.ReelsPauseService"
-            android:exported="true"
-            android:label="@string/reels_pause_label"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/reels_pause_service" />
-        </service>
+        <!-- The pause before Reels (reels/ReelsPauseService) is not declared: Google Play Protect blocks
+             an app installed from a file that asks for accessibility. Declare it again for a Play Store build. -->
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

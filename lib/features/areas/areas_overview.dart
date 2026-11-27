@@ -202,6 +202,9 @@ class AreaStanding {
 
   /// The first goal's milestone line, or null (no milestones, or an older server).
   final String? progressLine;
+
+  /// The newest thing they told Ally about this part of life.
+  final String? latest;
   final List<AreaStep> nextSteps;
   final List<AreaRoutine> routines;
 
@@ -230,6 +233,7 @@ class AreaStanding {
     this.goalIds = const [],
     this.goalDetails = const [],
     this.progressLine,
+    this.latest,
     this.nextSteps = const [],
     this.routines = const [],
     this.tastes,
@@ -251,6 +255,7 @@ class AreaStanding {
         goalIds: ((j['goals'] as List?) ?? const []).whereType<Json>().map((g) => asString(g['id'])).toList(),
         goalDetails: ((j['goals'] as List?) ?? const []).whereType<Json>().map(AreaGoal.fromJson).toList(),
         progressLine: asStringOrNull(j['progressLine']),
+        latest: asStringOrNull(j['latest']),
         nextSteps: ((j['nextSteps'] as List?) ?? const [])
             .whereType<Json>()
             .map((s) => AreaStep(asString(s['id']), asString(s['title']), s['minutes'] == null ? null : asInt(s['minutes']),
@@ -294,7 +299,7 @@ class AreaStanding {
       status: resting
           ? 'Resting'
           : a.tasksTotal == 0
-              ? 'Not started yet'
+              ? 'Ready when you are'
               : '${a.tasksDone} of ${a.tasksTotal} to-dos done',
     );
   }

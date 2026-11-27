@@ -588,8 +588,8 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
             ],
           ]),
         ),
-        // The Reels pause needs its own consent and an Android permission.
-        Text('The pause before Reels is turned on in You, where Android’s permission is explained.', style: AllyType.small(color: c.faint)),
+        // The Reels pause is not in this build (reels_page.dart).
+        Text('The pause before Reels comes later. Your choices are kept.', style: AllyType.small(color: c.faint)),
         ?err,
       ];
 

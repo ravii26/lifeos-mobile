@@ -37,16 +37,38 @@ class SetupStore {
   /// Which switch of "When Ally speaks up" covers a message from the server.
   static const _switchFor = {'MORNING': 'morningCard', 'FREE': 'freeTime', 'DUE': 'due'};
 
-  /// The choices made at setup; empty (all on) when setup was not done here.
+  /// Switches changed later in You, over what setup chose. Wiped on sign-out (LocalData).
+  static const switchesKey = 'ally_moment_switches_v1';
+
+  /// The choices made at setup, with any changed in You on top; empty (all on)
+  /// when neither happened on this phone.
   static Future<Map<String, bool>> moments() async {
     try {
-      final raw = (await SharedPreferences.getInstance()).getString(key);
-      if (raw == null) return const {};
-      return (((jsonDecode(raw) as Json)['moments'] as Map?) ?? const {}).cast<String, bool>();
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(key);
+      final later = prefs.getString(switchesKey);
+      return {
+        if (raw != null) ...(((jsonDecode(raw) as Json)['moments'] as Map?) ?? const {}).cast<String, bool>(),
+        if (later != null) ...(jsonDecode(later) as Map).cast<String, bool>(),
+      };
     } catch (_) {
       return const {};
     }
   }
+
+  /// Turns one switch of "When Ally speaks up" on or off from You.
+  static Future<void> setMoment(String name, bool on) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final later = prefs.getString(switchesKey);
+      final m = later == null ? <String, bool>{} : (jsonDecode(later) as Map).cast<String, bool>();
+      m[name] = on;
+      await prefs.setString(switchesKey, jsonEncode(m));
+    } catch (_) {}
+  }
+
+  /// The switch name for a message kind ('FREE' → 'freeTime').
+  static String? switchFor(String kind) => _switchFor[kind];
 
   /// May a message of this kind be scheduled?
   static bool allows(Map<String, bool> moments, String kind) => moments[_switchFor[kind]] != false;

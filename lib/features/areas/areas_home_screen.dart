@@ -217,7 +217,7 @@ class _AreasHomeScreenState extends State<AreasHomeScreen> {
 
   Widget _row(BuildContext themed, AllyColors c, AreaStanding a, int i) => Pressable(
         scale: 0.985,
-        semanticLabel: '${a.name}, ${a.mode.label}, ${a.progressLine == null ? '' : '${a.progressLine}, '}${a.status}',
+        semanticLabel: '${a.name}, ${a.mode.label}, ${a.progressLine == null ? '' : '${a.progressLine}, '}${a.status}${a.latest == null ? '' : ', ${a.latest}'}',
         onTap: () => _open(themed, i),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: Sp.x3),
@@ -232,6 +232,7 @@ class _AreasHomeScreenState extends State<AreasHomeScreen> {
                 ]),
                 if (a.progressLine != null) Text(a.progressLine!, style: AllyType.small(color: c.muted)),
                 Text(a.status, style: AllyType.small(color: c.faint)),
+                if (a.latest != null) Text(a.latest!, maxLines: 1, overflow: TextOverflow.ellipsis, style: AllyType.small(color: c.faint)),
               ]),
             ),
             Icon(Icons.chevron_right_rounded, color: c.faint),

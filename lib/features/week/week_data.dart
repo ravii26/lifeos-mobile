@@ -9,6 +9,9 @@ class WeekData {
   final List<WeekArea> areas;
   final WeekLookBack? lookBack;
 
+  /// The week written by Ally: what moved, in words. Empty on an older server.
+  final List<String> story;
+
   const WeekData({
     required this.label,
     required this.todayKey,
@@ -16,6 +19,7 @@ class WeekData {
     this.routines = const [],
     this.areas = const [],
     this.lookBack,
+    this.story = const [],
   });
 
   /// The position of an area in the person's list, which decides its colour.
@@ -38,6 +42,7 @@ class WeekData {
         routines: ((j['routines'] as List?) ?? const []).whereType<Json>().map(WeekRoutine.fromJson).toList(),
         areas: ((j['areas'] as List?) ?? const []).whereType<Json>().map(WeekArea.fromJson).toList(),
         lookBack: j['lookBack'] is Json ? WeekLookBack.fromJson(j['lookBack'] as Json) : null,
+        story: ((j['story'] as List?) ?? const []).map((x) => '$x').where((x) => x.isNotEmpty).toList(),
       );
 }
 

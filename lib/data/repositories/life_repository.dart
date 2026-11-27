@@ -1753,6 +1753,19 @@ class LifeRepository {
   Future<String?> markPlanDone(String title, String? topic) async => ((await _api.post('/entries/done', body: {'title': title, 'topic': topic})) as Json?)?['activityId'] as String?;
 
 
+  /// For the doing-it screen: the last time they did [about] and where they
+  /// stopped. Returns {last, stoppedAt}; both null when nothing clearly matches.
+  Future<Json> lastFor(String about) async => (await _api.get('/entries/last', query: {'about': about})) as Json;
+
+  /// "Where I stopped", kept for next time. Returns the Undo id.
+  Future<String?> keepStopped(String about, String note, {String? topic}) async =>
+      ((await _api.post('/entries/stopped', body: {'about': about, 'note': note, 'topic': topic})) as Json?)?['activityId'] as String?;
+
+  /// The free-time message after "Low / Okay / Good": one thing that fits, or rest.
+  /// [index] walks "Something else".
+  Future<Json> freePick(String energy, {int index = 0}) async =>
+      (await _api.get('/now/free-pick', query: {'energy': energy, 'index': '$index'})) as Json;
+
   /// The words in a PDF or photo, to check before they are read. Returns {text, cut}.
   Future<Json> readGivenFile(String path, {required String filename, required String mimeType}) async {
     final parts = mimeType.split('/');

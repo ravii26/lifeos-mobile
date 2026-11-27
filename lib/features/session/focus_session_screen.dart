@@ -121,6 +121,18 @@ class _FocusSessionScreenState extends State<FocusSessionScreen> with SingleTick
   bool _showTimer = false;
   bool _busy = false;
 
+  // "Keep going?" once, at two minutes (plan A5 #7): stopping there counts.
+  static const keepGoingAt = Duration(minutes: 2);
+  bool _askedKeepGoing = false;
+  bool _keepGoingShown = false;
+
+  // The last time they did this, and where they stopped (GET /entries/last).
+  String? _last;
+  String? _stoppedAt;
+
+  // Where they stop this time, kept for next time when written.
+  final _stopNote = TextEditingController();
+
   // A slow breath on the ring while the clock runs.
   late final AnimationController _breath = AnimationController(vsync: this, duration: const Duration(seconds: 4));
 
@@ -133,6 +145,20 @@ class _FocusSessionScreenState extends State<FocusSessionScreen> with SingleTick
     super.initState();
     _tick = Timer.periodic(const Duration(seconds: 1), (_) => _update());
     if (_briefing) _loadBrief();
+    if (widget.repo != null) _loadLast();
+  }
+
+  Future<void> _loadLast() async {
+    try {
+      final j = await widget.repo!.lastFor(_title);
+      if (!mounted) return;
+      setState(() {
+        _last = asStringOrNull(j['last']);
+        _stoppedAt = asStringOrNull(j['stoppedAt']);
+      });
+    } catch (_) {
+      // Offline or an older server: the screen works without it.
+    }
   }
 
   Future<void> _loadBrief() async {
@@ -245,6 +271,7 @@ class _FocusSessionScreenState extends State<FocusSessionScreen> with SingleTick
   void dispose() {
     _tick?.cancel();
     _breath.dispose();
+    _stopNote.dispose();
     super.dispose();
   }
 
@@ -254,6 +281,14 @@ class _FocusSessionScreenState extends State<FocusSessionScreen> with SingleTick
       if (!_reachedPlan && _elapsed >= _plan) {
         _reachedPlan = true;
         HapticFeedback.mediumImpact();
+      }
+      if (!_askedKeepGoing && _running && _elapsed >= keepGoingAt && _plan > keepGoingAt) {
+        _askedKeepGoing = true;
+        // Only right at two minutes: someone already well past it is clearly going.
+        if (_elapsed < keepGoingAt + const Duration(minutes: 1)) {
+          _keepGoingShown = true;
+          HapticFeedback.lightImpact();
+        }
       }
     });
   }
@@ -275,7 +310,56 @@ class _FocusSessionScreenState extends State<FocusSessionScreen> with SingleTick
     return m < 1 ? 1 : m;
   }
 
-  void _end(FocusEnd end) => Navigator.of(context).pop(FocusOutcome(end, end == FocusEnd.done ? _spentMinutes : 0, smaller: end == FocusEnd.done && _small));
+  void _end(FocusEnd end, {bool smaller = false}) {
+    _keepStopNote();
+    Navigator.of(context).pop(FocusOutcome(end, end == FocusEnd.done ? _spentMinutes : 0, smaller: end == FocusEnd.done && (_small || smaller)));
+  }
+
+  /// "Where I stopped", when they wrote one. Kept in the background; the screen
+  /// is already closing, and a failure only loses the note.
+  void _keepStopNote() {
+    final note = _stopNote.text.trim();
+    final repo = widget.repo;
+    if (note.isEmpty || repo == null) return;
+    unawaited(repo.keepStopped(_title, note, topic: widget.areaName).then((_) {}, onError: (_) {}));
+  }
+
+  /// Two minutes in: keep going, or stop here and it counts (the step stays).
+  Widget _keepGoing(AllyColors c) => AllyCard(
+        strong: true,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('Two minutes in. Keep going?', style: AllyType.h2(color: c.ink)),
+          const SizedBox(height: Sp.x1),
+          Text('Stopping here counts. The rest stays for later.', style: AllyType.small(color: c.muted)),
+          const SizedBox(height: Sp.x3),
+          AllyButton('Keep going', wide: true, onPressed: () => setState(() => _keepGoingShown = false)),
+          const SizedBox(height: Sp.x2),
+          AllyButton('Stop here, it counts', kind: AllyButtonKind.secondary, wide: true, onPressed: () => _end(FocusEnd.done, smaller: true)),
+        ]),
+      );
+
+  /// What they did last time, and where they stopped.
+  Widget? _lastCard(AllyColors c) {
+    if (_last == null && _stoppedAt == null) return null;
+    return AllyCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('LAST TIME', style: AllyType.eyebrow(color: c.faint)),
+        const SizedBox(height: Sp.x1),
+        if (_last != null) Text(_last!, style: AllyType.body(color: c.ink)),
+        if (_stoppedAt != null) Text('You stopped at: $_stoppedAt', style: AllyType.body(color: c.muted)),
+      ]),
+    );
+  }
+
+  Widget _stopField(AllyColors c) => TextField(
+        controller: _stopNote,
+        maxLength: 300,
+        minLines: 1,
+        maxLines: 3,
+        textCapitalization: TextCapitalization.sentences,
+        style: AllyType.body(color: c.ink),
+        decoration: const InputDecoration(hintText: 'Where I stopped (optional)', counterText: ''),
+      );
 
   Widget _card(AllyColors c, String label, String text) => AllyCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -305,6 +389,7 @@ class _FocusSessionScreenState extends State<FocusSessionScreen> with SingleTick
         if (b?.why != null && b!.why!.isNotEmpty) Text('Why: ${b.why}', style: AllyType.small(color: c.faint)),
       ],
       const SizedBox(height: Sp.x4),
+      if (_lastCard(c) case final last?) ...[last, const SizedBox(height: Sp.x3)],
       if (b == null)
         const AllySkeleton(height: 140, radius: Rad.card)
       else ...[
@@ -331,6 +416,9 @@ class _FocusSessionScreenState extends State<FocusSessionScreen> with SingleTick
         AllyButton(_showTimer ? 'Hide timer' : 'Show timer', kind: AllyButtonKind.ghost, onPressed: () => setState(() => _showTimer = !_showTimer)),
         if (_showTimer) AllyButton(_running ? 'Pause' : 'Resume', kind: AllyButtonKind.ghost, onPressed: _togglePause),
       ]),
+      const SizedBox(height: Sp.x3),
+      if (_keepGoingShown) ...[_keepGoing(c), const SizedBox(height: Sp.x3)],
+      _stopField(c),
       const SizedBox(height: Sp.x3),
       AllyButton('Done', icon: Icons.check_rounded, wide: true, onPressed: _busy ? null : () => _end(FocusEnd.done)),
       const SizedBox(height: Sp.x2),
@@ -394,6 +482,7 @@ class _FocusSessionScreenState extends State<FocusSessionScreen> with SingleTick
                     ),
                     const SizedBox(height: Sp.x2),
                     Text(_title, textAlign: TextAlign.center, style: AllyType.h1(color: c.ink)),
+                    if (_lastCard(c) case final last?) ...[const SizedBox(height: Sp.x3), last],
                   ]),
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: Sp.x5),
@@ -434,6 +523,8 @@ class _FocusSessionScreenState extends State<FocusSessionScreen> with SingleTick
                       Text('First: ${widget.firstStep}', textAlign: TextAlign.center, style: AllyType.small(color: c.faint)),
                     ],
                     const SizedBox(height: Sp.x4),
+                    if (_keepGoingShown) ...[_keepGoing(c), const SizedBox(height: Sp.x3)],
+                    if (widget.repo != null) ...[_stopField(c), const SizedBox(height: Sp.x3)],
                     AllyButton('Done', icon: Icons.check_rounded, wide: true, onPressed: () => _end(FocusEnd.done)),
                     const SizedBox(height: Sp.x2),
                     Row(children: [

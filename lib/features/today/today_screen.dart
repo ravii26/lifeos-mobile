@@ -6,6 +6,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/api/api_client.dart' show QueuedOfflineException;
 import '../../core/api/api_exception.dart';
 import '../../core/di/service_locator.dart';
+import '../../core/notifications/notification_service.dart' show freeStartRequest;
+import '../../data/models/json.dart';
 import '../../data/repositories/life_repository.dart';
 import '../../design/appearance.dart';
 import '../../design/components.dart';
@@ -63,7 +65,10 @@ class _TodayScreenState extends State<TodayScreen> {
   void initState() {
     super.initState();
     placesRefresh.addListener(_load);
+    freeStartRequest.addListener(_startFromMessage);
     _load();
+    // Opened from "Start 2 min" while the app was closed: start once the page is up.
+    if (freeStartRequest.value != null) WidgetsBinding.instance.addPostFrameCallback((_) => _startFromMessage());
     // Keeps the hand on the dial and the free minutes honest.
     _minute = Timer.periodic(const Duration(minutes: 1), (_) {
       if (mounted) setState(() {});
@@ -73,6 +78,7 @@ class _TodayScreenState extends State<TodayScreen> {
   @override
   void dispose() {
     placesRefresh.removeListener(_load);
+    freeStartRequest.removeListener(_startFromMessage);
     _minute?.cancel();
     super.dispose();
   }
@@ -96,13 +102,40 @@ class _TodayScreenState extends State<TodayScreen> {
 
   // ---- actions ----
 
+  /// "Start 2 min" on the free-time message: straight into the doing-it screen.
+  void _startFromMessage() {
+    final p = freeStartRequest.value;
+    if (p == null || !mounted) return;
+    freeStartRequest.value = null;
+    final id = asString(p['id']);
+    if (id.isEmpty) return;
+    final o = NowOption(
+      asString(p['s'], 'TASK'),
+      id,
+      asString(p['t'], id),
+      asInt(p['m']),
+      asBool(p['sm']),
+      asString(p['min']),
+      '',
+      p['c'] == null ? null : asInt(p['c']),
+      null,
+      asStringOrNull(p['aid']),
+      // One of their own planned things: its part of life stands in for the area.
+      asStringOrNull(p['a']) ?? asStringOrNull(p['top']),
+    );
+    final themed = context;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && themed.mounted) _runFree(themed, o);
+    });
+  }
+
   static String _shown(NowOption o) => o.smaller && o.minimum.isNotEmpty ? o.minimum.replaceAll(RegExp(r'\.$'), '') : o.title;
 
   /// Opens the focus session. Null when it was closed with the back button.
   Future<FocusOutcome?> _focus(NowOption o, {int? minutes}) => Navigator.of(context).push<FocusOutcome>(MaterialPageRoute(
         builder: (_) => FocusSessionScreen(
           title: _shown(o),
-          minutes: minutes ?? (o.minutes > 0 ? o.minutes : 25),
+          minutes: minutes ?? (o.minutes > 0 ? o.minutes : (o.sourceType == 'ENTRY' ? 20 : 25)),
           firstStep: !o.smaller && o.minimum.isNotEmpty ? o.minimum.replaceAll(RegExp(r'\.$'), '') : null,
           areaName: o.areaName,
           // A to-do gets the "doing it" screen: how to begin and what done looks like.
@@ -279,6 +312,7 @@ class _TodayScreenState extends State<TodayScreen> {
       return;
     }
     if (outcome?.end == FocusEnd.letGo) return _letGoToast(themed, o, outcome!.undoId);
+    if (outcome?.end == FocusEnd.later && o.sourceType == 'ENTRY') return;
     if (outcome?.end == FocusEnd.later) {
       try {
         final r = await _repo.nowAdvice(o.sourceType, o.sourceId, 'TOMORROW');
@@ -290,6 +324,21 @@ class _TodayScreenState extends State<TodayScreen> {
       return;
     }
     if (outcome?.end != FocusEnd.done) return;
+    // One of their own planned things (from what they gave Ally).
+    if (o.sourceType == 'ENTRY') {
+      if (outcome!.smaller) {
+        _toast(themed, 'That counts. The rest is still here for later.');
+        return;
+      }
+      try {
+        final undoId = await _repo.markPlanDone(o.sourceId, o.areaName);
+        placesRefresh.value++;
+        if (themed.mounted) _toast(themed, 'Kept: ${o.title}.', undoId: undoId);
+      } on ApiException catch (e) {
+        if (themed.mounted) _toast(themed, e.message);
+      }
+      return;
+    }
     if (outcome!.smaller) return _didSmall(themed, o, outcome.minutes);
     final was = await before;
     String? undoId;

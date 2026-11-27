@@ -141,6 +141,7 @@ class _WeekScreenState extends State<WeekScreen> {
           Text('This week', style: AllyType.h1(color: c.ink)),
         ],
       ),
+      if (d.story.isNotEmpty) _story(c, d.story),
       if (due)
         AllyCard(
           strong: true,
@@ -358,6 +359,22 @@ class _WeekScreenState extends State<WeekScreen> {
         ),
       ),
     ],
+  );
+
+  /// The week written by Ally: only what moved, nothing to approve.
+  Widget _story(AllyColors c, List<String> lines) => AllyCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('YOUR WEEK, IN WORDS', style: AllyType.eyebrow(color: c.faint)),
+        const SizedBox(height: Sp.x2),
+        for (final l in lines)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Sp.x1),
+            child: Text(l, style: AllyType.body(color: c.ink)),
+          ),
+      ],
+    ),
   );
 
   Widget _lookBack(AllyColors c, WeekLookBack b) => AllyCard(

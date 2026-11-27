@@ -8,6 +8,10 @@ import '../../design/type.dart';
 import '../firstrun/first_run_data.dart' show clockText;
 import '../firstrun/setup_store.dart';
 
+/// Off in builds installed from a file: Play Protect blocks the accessibility
+/// permission it needs (AndroidManifest.xml).
+const reelsPauseOffered = false;
+
 /// The pause before Reels and Shorts: what it does, consent, on or off.
 /// Android only; the work is done by ReelsPauseService.
 class ReelsPage extends StatefulWidget {

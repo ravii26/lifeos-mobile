@@ -51,6 +51,7 @@ Map<String, dynamic> _week({bool lookBack = true}) => {
               ],
             }
           : null,
+      'story': ['Work: 3h across 3 days.', 'Morning walk twice.', 'Shop: Raj paid 500, and 2 more.'],
     };
 
 class _Repo implements LifeRepository {
@@ -96,6 +97,9 @@ void main() {
     expect(find.bySemanticsLabel('Thu: 20 min done, 45 min planned'), findsOneWidget);
     expect(find.text('THU · TODAY'), findsOneWidget);
     expect(find.text('45 min planned'), findsOneWidget);
+    // The week written by Ally, wins only.
+    expect(find.text('YOUR WEEK, IN WORDS'), findsOneWidget);
+    expect(find.text('Shop: Raj paid 500, and 2 more.'), findsOneWidget);
 
     await t.scrollUntilVisible(find.text('LOOKING BACK · OCTOBER'), 300);
     await t.pump(const Duration(seconds: 1));

@@ -41,9 +41,9 @@ class _Repo implements LifeRepository {
     return {
       'weekStart': '2026-11-09',
       'areas': [
-        _area('1', 'Work', 'PUSH', 0.6, '3h of 5h this week', weekly: 300, planned: 300),
-        _area('2', 'Health', 'MAINTAIN', 1, 'Active 2 days this week'),
-        _area('3', 'Learning', 'EXPLORE', 0, 'Last touched 9 days ago'),
+        _area('1', 'Work', 'PUSH', 0.6, '3h this week', weekly: 300, planned: 300),
+        _area('2', 'Health', 'MAINTAIN', 1, 'Moved on 2 days this week'),
+        {..._area('3', 'Learning', 'EXPLORE', 0, 'Quiet lately. Two minutes is enough to start'), 'latest': 'Yesterday: finished chapter 3'},
         _area('4', 'Side project', 'REST', 0, 'Resting'),
       ],
       'capacity': {
@@ -128,8 +128,10 @@ void main() {
     for (final s in ['Work', 'Health', 'Learning', 'Side project', 'Push', 'Maintain', 'Explore', 'Rest']) {
       expect(find.text(s), findsOneWidget, reason: s);
     }
-    expect(find.text('3h of 5h this week'), findsOneWidget);
-    expect(find.text('Last touched 9 days ago'), findsOneWidget);
+    expect(find.text('3h this week'), findsOneWidget);
+    expect(find.text('Quiet lately. Two minutes is enough to start'), findsOneWidget);
+    // The newest thing they told Ally about the area.
+    expect(find.text('Yesterday: finished chapter 3'), findsOneWidget);
     expect(find.text('3'), findsOneWidget); // areas not resting, in the wheel
     expect(find.textContaining('This week asks for 12h. You have about 15h free.'), findsOneWidget);
     expect(t.takeException(), isNull);

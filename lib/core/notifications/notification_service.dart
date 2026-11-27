@@ -18,6 +18,11 @@ import '../../data/repositories/life_repository.dart';
 import '../api/api_client.dart' show QueuedOfflineException;
 import '../api/api_exception.dart';
 import '../di/service_locator.dart';
+import 'moment_backoff.dart';
+
+/// "Start 2 min" on the free-time message: what to start, for Today to open.
+/// Holds the message's payload ({s, id, t, m, c, top, min, sm, a}) until used.
+final freeStartRequest = ValueNotifier<Map<String, dynamic>?>(null);
 
 /// Local notifications: daily habit reminders, and the guide's nightly nudge
 /// ("tonight, one thing") which can be answered from the notification itself.
@@ -476,28 +481,61 @@ class NotificationService {
     final now = DateTime.now();
     // Switched off on "When Ally speaks up": not scheduled.
     final moments = await SetupStore.moments();
+    // Backing off (moment_backoff.dart): what wasn't answered counts as ignored.
+    final backoff = await MomentBackoff.load();
+    backoff.settle(now);
     var slot = 0;
     for (final raw in (agenda['items'] as List? ?? const [])) {
       if (raw is! Map || slot >= _agendaSlots || !SetupStore.allows(moments, '${raw['kind']}')) continue;
       final at = DateTime.tryParse('${raw['at']}')?.toLocal();
       if (at == null || !at.isAfter(now)) continue;
+      final kind = '${raw['kind']}';
+      final day = MomentBackoff.dayOf(at);
+      var title = '${raw['title']}', body = '${raw['body']}';
+      var stoppedNote = false;
+      if (MomentBackoff.unasked.contains(kind)) {
+        backoff.unschedule(kind, day, now);
+        final already = backoff.of(kind).where((r) => r.day == day).firstOrNull;
+        // Already answered or decided for that day: keep it as it was.
+        if (already?.outcome == MomentOutcome.answered || already?.outcome == MomentOutcome.skipped) continue;
+        switch (MomentBackoff.plan(backoff.of(kind), stopped: backoff.stopped.contains(kind), told: backoff.told.contains(kind))) {
+          case MomentPlan.off:
+            continue;
+          case MomentPlan.skip:
+            backoff.mark(kind, day, MomentOutcome.skipped);
+            continue;
+          case MomentPlan.tellStopped:
+            // Said once, at the time the message would have come.
+            backoff.stopped.add(kind);
+            backoff.told.add(kind);
+            title = 'Ally';
+            body = MomentBackoff.stoppedLine(kind);
+            stoppedNote = true;
+          case MomentPlan.send:
+            backoff.mark(kind, day, MomentOutcome.scheduled, at: at);
+        }
+      }
       final actions = <AndroidNotificationAction>[
+        if (!stoppedNote)
         for (final a in (raw['actions'] as List? ?? const []))
           if (a is Map && a['id'] == 'DONE')
             const AndroidNotificationAction('AG_DONE', 'Done')
           else if (a is Map && a['id'] == 'SKIP')
             const AndroidNotificationAction('AG_SKIP', 'Later')
           else if (a is Map && a['id'] == 'MOVE_LEFT')
-            const AndroidNotificationAction('AG_MOVE', 'Move to tomorrow'),
+            const AndroidNotificationAction('AG_MOVE', 'Move to tomorrow')
+          // Free time asks the energy first; the answer brings one thing (GET /now/free-pick).
+          else if (a is Map && const {'LOW', 'OKAY', 'GOOD'}.contains(a['id']))
+            AndroidNotificationAction('AG_E_${a['id']}', '${a['label'] ?? a['id']}'),
         // Done / Later / Smaller on a nudge for something planned (ALLY.md 5.2 #23).
-        if (raw['sourceId'] != null && const {'TASK', 'HABIT', 'PROJECT'}.contains('${raw['sourceType']}') &&
+        if (!stoppedNote && raw['sourceId'] != null && const {'TASK', 'HABIT', 'PROJECT'}.contains('${raw['sourceType']}') &&
             (raw['actions'] as List? ?? const []).any((a) => a is Map && a['id'] == 'DONE'))
           const AndroidNotificationAction('AG_SMALL', 'Smaller'),
       ];
       await _schedule(
         agendaBase + slot,
-        '${raw['title']}',
-        '${raw['body']}',
+        title,
+        body,
         at,
         details: NotificationDetails(
           android: AndroidNotificationDetails(_agendaChannel.channelId, _agendaChannel.channelName,
@@ -510,7 +548,8 @@ class NotificationService {
           iOS: const DarwinNotificationDetails(),
         ),
         payload: jsonEncode({
-          'k': raw['kind'],
+          'k': stoppedNote ? 'NOTE' : raw['kind'],
+          'd': day,
           if (raw['sourceType'] != null) 's': raw['sourceType'],
           if (raw['sourceId'] != null) 'id': raw['sourceId'],
           if (raw['minutes'] != null) 'm': raw['minutes'],
@@ -519,6 +558,7 @@ class NotificationService {
       );
       slot++;
     }
+    await MomentBackoff.save(backoff);
   }
 
   /// The app was opened by tapping a notification: its kind, once.
@@ -526,7 +566,10 @@ class NotificationService {
     if (kIsWeb || !await _whenReady()) return null;
     final d = await _plugin.getNotificationAppLaunchDetails();
     if (d?.didNotificationLaunchApp != true) return null;
-    return _kindOf(d!.notificationResponse?.payload);
+    final r = d!.notificationResponse;
+    await _noteAnswered(r?.payload);
+    if (r?.actionId == 'AG_START') _requestStart(r!.payload);
+    return _kindOf(r?.payload);
   }
 
   static String? _kindOf(String? payload) {
@@ -536,6 +579,69 @@ class NotificationService {
     } catch (_) {
       return null;
     }
+  }
+
+  /// A message Ally sent by itself was answered (a button, or a tap): it was useful
+  /// enough not to back off from. A free-time pick counts for the free-time message.
+  Future<void> _noteAnswered(String? payload) async {
+    if (payload == null || !payload.startsWith('{')) return;
+    try {
+      final p = jsonDecode(payload) as Map;
+      final kind = p['k'] == 'PICK' ? 'FREE' : '${p['k']}';
+      final day = '${p['d'] ?? MomentBackoff.dayOf(DateTime.now())}';
+      await MomentBackoff.answered(kind, day);
+    } catch (_) {}
+  }
+
+  void _requestStart(String? payload) {
+    try {
+      freeStartRequest.value = Map<String, dynamic>.from(jsonDecode(payload ?? '{}') as Map);
+    } catch (_) {}
+  }
+
+  /// Shows one free-time pick in place of the message, with Start / Something else / Rest.
+  Future<void> _showPick(int id, String energy, int index, String day) async {
+    final j = await getIt<LifeRepository>().freePick(energy, index: index);
+    final rest = j['kind'] == 'REST';
+    await _plugin.show(
+      id,
+      '${j['title']}',
+      '${j['body']}',
+      NotificationDetails(
+        android: AndroidNotificationDetails(_agendaChannel.channelId, _agendaChannel.channelName,
+            channelDescription: _agendaChannel.channelDescription,
+            color: _tint,
+            importance: Importance.high,
+            priority: Priority.high,
+            styleInformation: const BigTextStyleInformation(''),
+            timeoutAfter: rest ? 60000 : null,
+            actions: rest
+                ? null
+                : [
+                    const AndroidNotificationAction('AG_START', 'Start 2 min', showsUserInterface: true),
+                    if (j['more'] == true) const AndroidNotificationAction('AG_NEXT', 'Something else'),
+                    const AndroidNotificationAction('AG_REST', 'Rest'),
+                  ]),
+      ),
+      payload: jsonEncode({
+        'k': 'PICK',
+        'd': day,
+        'e': energy,
+        'n': index,
+        if (!rest) ...{
+          's': j['sourceType'],
+          'id': j['sourceId'],
+          't': j['title'],
+          'm': j['minutes'],
+          'c': j['count'],
+          'top': j['topic'],
+          'min': j['minimum'],
+          'sm': j['smaller'],
+          'a': j['areaName'],
+          'aid': j['areaId'],
+        },
+      }),
+    );
   }
 
   /// Done / Not now on a slot nudge, Move to tomorrow on the wrap-up, and
@@ -552,8 +658,31 @@ class NotificationService {
     }
     final repo = getIt<LifeRepository>();
     final id = p['id']?.toString();
+    await _noteAnswered(r.payload);
+    final day = '${p['d'] ?? MomentBackoff.dayOf(DateTime.now())}';
     try {
       switch (action) {
+        case 'AG_E_LOW' || 'AG_E_OKAY' || 'AG_E_GOOD':
+          await _showPick(r.id ?? agendaBase, action.substring(5), 0, day);
+          return true;
+        case 'AG_NEXT':
+          await _showPick(r.id ?? agendaBase, '${p['e'] ?? 'OKAY'}', ((p['n'] as num?)?.toInt() ?? 0) + 1, day);
+          return true;
+        case 'AG_REST':
+          await _plugin.show(
+              r.id ?? agendaBase,
+              'Rest it is',
+              'Rest counts too.',
+              NotificationDetails(
+                  android: AndroidNotificationDetails(_agendaChannel.channelId, _agendaChannel.channelName,
+                      channelDescription: _agendaChannel.channelDescription, color: _tint, timeoutAfter: 8000)));
+          return true;
+        case 'AG_START':
+          // Opens Ally (showsUserInterface); Today starts it.
+          await _plugin.cancel(r.id ?? agendaBase);
+          _requestStart(r.payload);
+          _opened.add('PICK');
+          return true;
         case 'AG_DONE' || 'AG_SKIP':
           if (id == null) return true;
           // One of their own planned things: the id is its words. "Not now" only closes it.
@@ -612,6 +741,7 @@ class NotificationService {
 
   Future<void> _onResponse(NotificationResponse r) async {
     if (r.actionId == null) {
+      await _noteAnswered(r.payload);
       final kind = _kindOf(r.payload);
       if (kind != null) _opened.add(kind);
       return;

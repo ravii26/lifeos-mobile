@@ -15,6 +15,8 @@ class LocalData {
   static const _accountKeys = [
     'chat_history_v1',
     'ally_setup_v1', // SetupStore.key: what setup told Ally
+    'ally_moment_switches_v1', // SetupStore.switchesKey: switches changed in You
+    'ally_moment_backoff_v1', // MomentBackoff.key: which messages were answered
     'first_run_draft_v2', // the words typed in setup, if left midway
     'ally_first_run_seen',
     'active_focus_session_id',
