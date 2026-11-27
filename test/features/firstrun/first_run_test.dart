@@ -3,13 +3,16 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lifeos_mobile/core/api/api_exception.dart';
+import 'package:lifeos_mobile/core/session/local_data.dart';
 import 'package:lifeos_mobile/data/models/user.dart';
 import 'package:lifeos_mobile/data/repositories/auth_repository.dart';
 import 'package:lifeos_mobile/data/repositories/life_repository.dart';
 import 'package:lifeos_mobile/design/components.dart';
+import 'package:lifeos_mobile/engine/ally_engine.dart';
 import 'package:lifeos_mobile/features/auth/bloc/auth_bloc.dart';
 import 'package:lifeos_mobile/features/firstrun/first_run_data.dart';
 import 'package:lifeos_mobile/features/firstrun/first_run_screen.dart';
+import 'package:lifeos_mobile/features/firstrun/setup_store.dart';
 import 'package:lifeos_mobile/features/firstrun/welcome_screen.dart';
 import 'package:lifeos_mobile/features/session/focus_session_screen.dart';
 import 'package:lifeos_mobile/features/talk/voice_input.dart';
@@ -36,7 +39,7 @@ Map<String, dynamic> _sorted({bool byCode = false}) => {
 class _Repo implements LifeRepository {
   final List<String> calls = [];
   bool failSort = false;
-  bool noGoals = false;
+  bool failApply = false;
   List<Map<String, dynamic>>? appliedAreas;
   List<Map<String, dynamic>>? appliedItems;
 
@@ -52,58 +55,12 @@ class _Repo implements LifeRepository {
       calls.add('basics:$wake-$sleep:${officeDays.join(",")}:$officeStart-$officeEnd');
 
   @override
-  Future<Map<String, dynamic>> areasOverview() async => {
-        'areas': [],
-        'capacity': {'neededMinutes': 0, 'freeMinutes': 780},
-      };
-
-  @override
   Future<Map<String, dynamic>> firstRunApply({required List<Map<String, dynamic>> areas, required List<Map<String, dynamic>> items}) async {
+    if (failApply) throw const ApiException('No connection');
     appliedAreas = areas;
     appliedItems = items;
     calls.add('apply');
-    return {
-      'areas': [
-        for (final (i, a) in areas.indexed) {'id': 'a$i', 'name': a['name'], 'mode': a['mode']},
-      ],
-      'goals': noGoals
-          ? []
-          : [
-              {'id': 'g1', 'title': 'Get a new job', 'areaId': 'a0'},
-            ],
-      'activityId': 'act-apply',
-    };
-  }
-
-  @override
-  Future<Map<String, dynamic>> proposeGoalPlan(String text, {String? why, String? done, int? weeklyMinutes}) async {
-    calls.add('propose:$text:$weeklyMinutes');
-    return {
-      'plan': {
-        'title': 'Get a new job',
-        'milestones': ['Resume and target list', 'Apply to 20 companies'],
-        'steps': [
-          {'title': 'List your three strongest projects', 'minutes': 15},
-        ],
-      },
-    };
-  }
-
-  List<String>? keptMilestones;
-
-  @override
-  Future<Map<String, dynamic>> acceptGoalPlan(Map<String, dynamic> plan, {bool park = false, String? parkUntil, String? areaId}) async {
-    calls.add('accept:$areaId');
-    keptMilestones = (plan['milestones'] as List).cast<String>();
-    return {
-      'firstStep': {'id': 't1', 'title': 'List your three strongest projects', 'minutes': 15},
-    };
-  }
-
-  @override
-  Future<String?> respondNow(String sourceType, String sourceId, String action, {int? minutes, int? count, String? reason}) async {
-    calls.add('done:$sourceId');
-    return 'act-done';
+    return {'areas': [], 'goals': [], 'activityId': 'act-apply'};
   }
 
   @override
@@ -161,12 +118,32 @@ void main() {
       expect(d.areas.map((a) => a.name), ['Career', 'Health', 'Money']);
       expect(d.items.where((i) => i.areaName == 'Money').length, 2);
     });
-    test('time to start: push 3 h, others 1 h, rest none', () {
-      expect(neededMinutes(draft().areas), 180 + 180 + 60 + 60);
+    test('two push at most; the others cycle through three words', () {
+      final d = draft();
+      expect(d.togglePush(d.areas[2]), isFalse);
+      expect(d.togglePush(d.areas[0]), isTrue);
+      expect(d.togglePush(d.areas[2]), isTrue);
+      expect(d.areas.map((a) => a.mode), ['MAINTAIN', 'PUSH', 'PUSH', 'EXPLORE']);
+      final words = [for (var i = 0; i < 3; i++) setupModeLabel((d..nextMode(d.areas[0])).areas[0].mode)];
+      expect(words, ['When there’s time', 'Resting', 'Keep alive']);
+    });
+    test('the usual day needs every answer; no fixed days needs no hours', () {
+      final d = draft()
+        ..days = 0
+        ..wake = 1
+        ..sleep = 2;
+      expect(d.day, isNull);
+      d.hours = 2;
+      expect((d.day!.from, d.day!.to, d.day!.lightsOut, clockText(d.day!.lightsOut!)), (600, 1200, 1440, '00:00'));
+      d
+        ..days = 2
+        ..hours = null;
+      expect(d.day!.dayNames, isEmpty);
+      expect(d.day!.from, isNull);
     });
   });
 
-  testWidgets('the whole first run: sort, fix, week, modes, plan, step one, save', (t) async {
+  testWidgets('the whole setup: tell, check, push two, day, moments, one start, save', (t) async {
     await _size(t);
     final repo = _Repo();
     AppUser? done;
@@ -179,69 +156,91 @@ void main() {
         voice: _Voice(),
         startFocus: (_, title, minutes, area) async {
           opened = '$title|$minutes|$area';
-          return const FocusOutcome(FocusEnd.done, 15);
+          return const FocusOutcome(FocusEnd.stopped, 1);
         },
       ),
     ));
     await t.pump();
     await t.pump(const Duration(seconds: 1));
-    expect(find.text('What do you want in your life right now?'), findsOneWidget);
-    expect(t.widget<AllyButton>(find.widgetWithText(AllyButton, 'Sort it for me')).onPressed, isNull);
+    expect(find.text('Tell me about your life.'), findsOneWidget);
+    expect(t.widget<AllyButton>(find.widgetWithText(AllyButton, 'Done')).onPressed, isNull);
     await t.enterText(find.byType(TextField), 'get a new job, lose some weight, pay the card bill, maybe guitar');
     await _tap(t, find.text('Speak instead'));
     expect(t.widget<TextField>(find.byType(TextField)).controller!.text, endsWith('call family more'));
-    await _tap(t, find.text('Sort it for me'));
+    await _tap(t, find.text('Done'));
     expect(repo.calls.first, startsWith('sort:get a new job'));
 
     // Here's what I heard: move "Learn guitar" to a new area.
     expect(find.text("Here's what I heard"), findsOneWidget);
-    expect(find.text('Get a new job'), findsOneWidget);
     await _tap(t, find.text('Learn guitar'));
     await t.enterText(find.widgetWithText(TextField, 'Or a new area'), 'Hobbies');
     await _tap(t, find.byTooltip('Move to the new area'));
     expect(find.text('Hobbies'), findsOneWidget);
-    expect(find.text('Music'), findsNothing);
-    await _tap(t, find.text('Continue'));
+    await _tap(t, find.text('Looks right'));
 
-    // Your normal week.
-    expect(find.text('Your normal week'), findsOneWidget);
-    await _tap(t, find.text('10 to 7'));
-    await _tap(t, find.text('This is my week'));
-    expect(repo.calls.last, 'basics:07:00-23:00:1,2,3,4,5:10:00-19:00');
-    expect(find.text('That leaves about 13 h a week that is yours.'), findsOneWidget);
-    await _tap(t, find.text('Continue'));
+    // Two to push: a third is refused until one steps back.
+    expect(find.text('Two to push now'), findsOneWidget);
+    await _tap(t, find.widgetWithText(AllyChip, 'Money'));
+    expect(find.text('Two at a time. Tap one of the two to swap it out.'), findsOneWidget);
+    await _tap(t, find.widgetWithText(AllyChip, 'Career'));
+    await _tap(t, find.widgetWithText(AllyChip, 'Money'));
+    await _tap(t, find.bySemanticsLabel(RegExp('^Career: Keep alive')));
+    expect(find.text('When there’s time'), findsWidgets);
+    await _tap(t, find.text('Set it like this'));
 
-    // Modes: making a third area Push moves the first Push down.
-    expect(find.text('A mode for each area'), findsOneWidget);
-    expect(find.text('About 8 h a week to start, of about 13 h free.'), findsOneWidget);
-    await _tap(t, find.bySemanticsLabel(RegExp('^Money: Maintain')));
-    await _tap(t, find.text('Push').last);
-    await _tap(t, find.text('Set up my areas'));
-    expect(repo.appliedAreas!.map((a) => '${a['name']}:${a['mode']}'), ['Career:MAINTAIN', 'Health:PUSH', 'Money:PUSH', 'Hobbies:EXPLORE']);
+    // Your usual day: Next waits for every answer.
+    expect(t.widget<AllyButton>(find.widgetWithText(AllyButton, 'Next')).onPressed, isNull);
+    await _tap(t, find.text('Mon to Fri'));
+    await _tap(t, find.text('10 to 8'));
+    await _tap(t, find.text('7:00'));
+    await _tap(t, find.text('23:00'));
+    expect(find.textContaining('Your free hour: 21:45 to 22:45.'), findsOneWidget);
+    repo.failApply = true;
+    await _tap(t, find.text('Next'));
+    expect(find.text('No connection'), findsOneWidget);
+    repo.failApply = false;
+    await _tap(t, find.text('Next'));
+    expect(repo.calls, contains('basics:07:00-23:00:1,2,3,4,5:10:00-20:00'));
+    expect(repo.appliedAreas!.map((a) => '${a['name']}:${a['mode']}'), ['Career:EXPLORE', 'Health:PUSH', 'Money:PUSH', 'Hobbies:EXPLORE']);
     expect(repo.appliedItems!.length, 4);
 
-    // The draft plan for the first goal, and step one.
-    await t.pump(const Duration(seconds: 1));
-    expect(repo.calls, contains('propose:Get a new job:180'));
-    expect(find.text('Career · draft 1'), findsOneWidget);
-    expect(find.text('STEP ONE · 15 MIN'), findsOneWidget);
-    // The milestones are editable before anything is kept.
-    await t.enterText(find.widgetWithText(TextField, 'Apply to 20 companies'), 'Apply to 10 companies');
-    await t.pump();
-    await _tap(t, find.text('Start step one now'));
-    expect(repo.keptMilestones, ['Resume and target list', 'Apply to 10 companies']);
-    expect(opened, 'List your three strongest projects|15|Career');
-    expect(repo.calls.skip(repo.calls.length - 2), ['accept:a0', 'done:t1']);
+    // When Ally speaks up: no way back once set up.
+    expect(find.text('When Ally speaks up'), findsOneWidget);
+    expect(find.text('Back'), findsNothing);
+    await _tap(t, find.bySemanticsLabel('Before Reels or Shorts'));
+    await _tap(t, find.text('Next'));
 
-    // Save the account.
-    expect(find.text('Save your plan'), findsOneWidget);
+    // One small start, in the words of the first pushed area.
+    expect(find.text('Two minutes on “Lose some weight”.'), findsOneWidget);
+    await _tap(t, find.text('Start'));
+    expect(opened, 'Two minutes on “Lose some weight”.|2|Health');
+    expect(find.text('You started. That’s day one.'), findsOneWidget);
+
+    // What the rules will read.
+    final profile = (await SetupStore.load())!;
+    expect(profile['reels'], isNotNull);
+    expect((profile['moments'] as Map)['reelsPause'], isFalse);
+    expect(answer('what now', const Moment(day: 'Tue', t: 1310, energy: 'okay'), profile).title, 'Two minutes on “Pay the card bill”.');
+    expect(answer('what now', const Moment(day: 'Tue', t: 700), profile).body, 'Ally stays quiet until 20:00.');
+
     await t.enterText(find.widgetWithText(TextField, 'Your name'), 'Sam');
     await t.enterText(find.widgetWithText(TextField, 'Email'), 'sam@example.com');
     await t.enterText(find.widgetWithText(TextField, 'Password'), 'longenough');
     await t.pump();
     await _tap(t, find.text('Save my account'));
     expect(done, _saved);
-    expect((await SharedPreferences.getInstance()).getString('first_run_draft_v1'), isNull);
+    expect((await SharedPreferences.getInstance()).getString(FirstRunDraft.key), isNull);
+  });
+
+  test('signing out forgets what setup was told', () async {
+    SharedPreferences.setMockInitialValues({SetupStore.key: '{}', FirstRunDraft.key: '{}'});
+    try {
+      await LocalData.wipe();
+    } catch (_) {
+      // Notifications have no phone to talk to here; the keys go first.
+    }
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getKeys(), isEmpty);
   });
 
   testWidgets('leaving midway: it opens where it was', (t) async {
@@ -261,21 +260,21 @@ void main() {
     await t.pump();
     await t.pump(const Duration(seconds: 1));
     await t.enterText(find.byType(TextField), 'get a new job');
-    await _tap(t, find.text('Sort it for me'));
+    await _tap(t, find.text('Done'));
     expect(find.text('No connection'), findsOneWidget);
-    expect(find.text('What do you want in your life right now?'), findsOneWidget);
+    expect(find.text('Tell me about your life.'), findsOneWidget);
     expect(t.widget<TextField>(find.byType(TextField)).controller!.text, 'get a new job');
   });
 
-  testWidgets('no goals to plan: says areas are set; Later skips saving', (t) async {
+  testWidgets('"Not now" on the start, then "Later": set up, not saved', (t) async {
     await _size(t);
-    final d = FirstRunDraft(step: 3, freeMinutes: 600)..takeSort(_sorted());
+    final d = FirstRunDraft(step: 5)..takeSort(_sorted());
     await d.save();
     AppUser? done = _saved;
     var finished = false;
     await t.pumpWidget(MaterialApp(
         home: FirstRunScreen(
-            repo: _Repo()..noGoals = true,
+            repo: _Repo(),
             claim: ({required name, required email, required password}) async => _saved,
             onDone: (u) {
               done = u;
@@ -283,9 +282,8 @@ void main() {
             })));
     await t.pump();
     await t.pump(const Duration(seconds: 1));
-    await _tap(t, find.text('Set up my areas'));
-    expect(find.text('Your areas are set'), findsOneWidget);
-    await _tap(t, find.text('Continue'));
+    await _tap(t, find.text('Not now'));
+    expect(find.text('That’s fine. You’re set up.'), findsOneWidget);
     await _tap(t, find.text('Later'));
     expect(finished, isTrue);
     expect(done, isNull);
@@ -295,7 +293,7 @@ void main() {
   Future<_Repo> heard(WidgetTester t, {Size size = const Size(360, 800), double textScale = 1}) async {
     await _size(t, size: size, textScale: textScale);
     SharedPreferences.setMockInitialValues({});
-    final d = FirstRunDraft(step: 1, text: 'reduce my scrolling at night, call the bank tomorrow', freeMinutes: 780)
+    final d = FirstRunDraft(step: 1, text: 'reduce my scrolling at night, call the bank tomorrow')
       ..takeSort({
         'byCode': false,
         'items': [
@@ -324,11 +322,13 @@ void main() {
     return repo;
   }
 
-  Future<void> toModes(WidgetTester t) async {
-    // The week is already set in this draft, so both steps are a Continue.
-    await _tap(t, find.text('Continue'));
-    await _tap(t, find.text('Continue'));
-    await _tap(t, find.text('Set up my areas'));
+  Future<void> toApplied(WidgetTester t) async {
+    await _tap(t, find.text('Looks right'));
+    await _tap(t, find.text('Set it like this'));
+    await _tap(t, find.text('No fixed days'));
+    await _tap(t, find.text('Learn it').first);
+    await _tap(t, find.text('Learn it').last);
+    await _tap(t, find.text('Next'));
   }
 
   testWidgets('each item says where it came from; an idea of Ally\'s says what for and why', (t) async {
@@ -346,7 +346,7 @@ void main() {
     expect(t.widget<AllyCheck>(find.byType(AllyCheck)).done, isTrue);
     await _tap(t, tick);
     expect(t.widget<AllyCheck>(find.byType(AllyCheck)).done, isFalse);
-    await toModes(t);
+    await toApplied(t);
     expect(repo.appliedItems!.map((i) => i['title']), ['Reduce scrolling', 'Call the bank']);
     await t.pump(const Duration(seconds: 2));
   });
@@ -362,7 +362,7 @@ void main() {
     await _tap(t, find.text('Done'));
     expect(find.text('Phone out of the bedroom'), findsOneWidget);
     expect(find.text('Evenings 6 to 9'), findsOneWidget);
-    await toModes(t);
+    await toApplied(t);
     final sent = repo.appliedItems!.firstWhere((i) => i['title'] == 'Phone out of the bedroom');
     expect(sent, {'title': 'Phone out of the bedroom', 'kind': 'TASK', 'areaName': 'Money', 'due': null, 'windowFrom': '18:00', 'windowTo': '21:00'});
     final bank = repo.appliedItems!.firstWhere((i) => i['title'] == 'Call the bank');
@@ -384,9 +384,9 @@ void main() {
 
   testWidgets('every step fits a small phone at large text', (t) async {
     await _size(t, size: const Size(320, 640), textScale: 1.5);
-    for (final step in [0, 1, 2, 3, 5]) {
+    for (final step in [0, 1, 2, 3, 4, 5, 6]) {
       SharedPreferences.setMockInitialValues({});
-      final d = FirstRunDraft(step: step, text: 'job, gym', freeMinutes: 780)..takeSort(_sorted());
+      final d = FirstRunDraft(step: step, text: 'job, gym', days: 0, hours: 0, wake: 3, sleep: 3)..takeSort(_sorted());
       await d.save();
       await t.pumpWidget(const SizedBox());
       await t.pumpWidget(MaterialApp(home: FirstRunScreen(repo: _Repo(), claim: ({required name, required email, required password}) async => _saved, onDone: (_) {})));

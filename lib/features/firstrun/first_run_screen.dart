@@ -1,26 +1,23 @@
 import 'package:flutter/material.dart';
 
 import '../../core/api/api_exception.dart';
-import '../../data/models/json.dart';
 import '../../data/models/user.dart';
 import '../../data/repositories/life_repository.dart';
 import '../../design/appearance.dart';
 import '../../design/components.dart';
 import '../../design/tokens.dart';
 import '../../design/type.dart';
-import '../areas/areas_overview.dart' show AreaMode, loadAreasOverview;
-import '../areas/milestones.dart' show MilestoneEditor;
 import '../areas/when_picker.dart';
 import '../session/focus_session_screen.dart';
 import '../talk/voice_input.dart';
-import '../week/review_rules.dart' show minutesLabel;
 import 'first_run_data.dart';
 import 'save_account.dart';
+import 'setup_store.dart';
 
-/// First run (ALLY.md 2.1): what you want → sorted into areas → your normal
-/// week → a mode for each area → a draft plan and step one → save the account.
-/// Every step saves on the phone, so leaving midway loses nothing; with no
-/// AI every step still works (sorting and plans fall back to plain rules).
+/// First-time setup (design/prototype/ally-day0.html): tell Ally about your
+/// life → check what it heard → two areas to push → your usual day → when Ally
+/// speaks up → one two-minute start → save the account. Every step saves on the
+/// phone, so leaving midway loses nothing; with no AI every step still works.
 class FirstRunScreen extends StatefulWidget {
   final LifeRepository repo;
   final Claim claim;
@@ -29,7 +26,7 @@ class FirstRunScreen extends StatefulWidget {
   final void Function(AppUser? saved) onDone;
   final VoiceInput? voice;
 
-  /// For tests: opening step one.
+  /// For tests: opening the two-minute start.
   final Future<FocusOutcome?> Function(BuildContext context, String title, int minutes, String areaName)? startFocus;
   const FirstRunScreen({super.key, required this.repo, required this.claim, required this.onDone, this.voice, this.startFocus});
 
@@ -38,6 +35,8 @@ class FirstRunScreen extends StatefulWidget {
 }
 
 class _FirstRunScreenState extends State<FirstRunScreen> {
+  static const _tell = 0, _check = 1, _push = 2, _day = 3, _moments = 4, _start = 5, _save = 6;
+
   FirstRunDraft? _d;
   final _text = TextEditingController();
   late final VoiceInput _voice = widget.voice ?? PhoneVoiceInput();
@@ -45,14 +44,8 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
   bool _busy = false;
   String? _error;
 
-  // Your normal week.
-  int _days = 0, _hours = 0, _wake = 1, _sleep = 1;
-  bool _weekSet = false;
-
-  // The draft plan.
-  Json? _plan;
-  String? _planAreaId, _planAreaName;
-  bool _planTried = false;
+  /// A line under the push choice ("Two at a time…").
+  String? _note;
 
   @override
   void initState() {
@@ -62,9 +55,7 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
       setState(() {
         _d = d;
         _text.text = d.text;
-        _weekSet = d.freeMinutes > 0;
       });
-      if (d.step == 4) _draftPlan();
     });
     _text.addListener(() => setState(() {}));
   }
@@ -82,9 +73,9 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
     setState(() {
       d.step = step;
       _error = null;
+      _note = null;
     });
     await d.save();
-    if (step == 4) await _draftPlan();
   }
 
   Future<void> _run(Future<void> Function() job) async {
@@ -101,14 +92,14 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
     }
   }
 
-  // ---- step 1: everything you want ----
+  // ---- tell Ally about your life ----
 
   Future<void> _sort() => _run(() async {
         if (_listening) await _stopListening();
         d.text = _text.text.trim();
         await d.save();
         d.takeSort(await widget.repo.firstRunSort(d.text));
-        await _go(1);
+        await _go(_check);
       });
 
   Future<void> _listen() async {
@@ -138,74 +129,45 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
     if (mounted) setState(() => _listening = false);
   }
 
-  // ---- step 3: your normal week ----
+  // ---- your usual day → everything is set up ----
 
-  Future<void> _setWeek() => _run(() async {
-        final (_, days) = workDayChoices[_days];
-        final (_, start, end) = workHourChoices[_hours];
+  Future<void> _setUp() => _run(() async {
+        final day = d.day!;
         await widget.repo.setDayBasics(
-          wake: wakeChoices[_wake].$2,
-          sleep: sleepChoices[_sleep].$2,
-          officeDays: start == null ? const [] : days,
-          officeStart: days.isEmpty ? null : start,
-          officeEnd: days.isEmpty ? null : end,
+          wake: clockText(day.wake ?? 7 * 60),
+          sleep: clockText(day.lightsOut ?? 23 * 60),
+          officeDays: day.from == null ? const [] : day.officeDays,
+          officeStart: day.from == null || day.officeDays.isEmpty ? null : clockText(day.from!),
+          officeEnd: day.to == null || day.officeDays.isEmpty ? null : clockText(day.to!),
         );
-        final o = await loadAreasOverview(widget.repo);
-        d.freeMinutes = o.freeMinutes;
-        await d.save();
-        setState(() => _weekSet = true);
-      });
-
-  // ---- step 4: a mode for each area → apply ----
-
-  Future<void> _apply() => _run(() async {
-        final r = await widget.repo.firstRunApply(
+        // Once only: coming back after a lost connection must not add everything twice.
+        d.applied ??= await widget.repo.firstRunApply(
           areas: [for (final a in d.areas) {'name': a.name, 'mode': a.mode}],
           items: [for (final i in d.kept) i.toApply()],
         );
-        d.applied = r;
-        await _go(4);
+        await _go(_moments);
       });
 
-  // ---- step 5: the draft plan for the first Push goal ----
+  Future<void> _keepChoices() => _run(() async {
+        await SetupStore.save(d);
+        await _go(_start);
+      });
 
-  Future<void> _draftPlan() async {
-    final applied = d.applied;
-    if (applied == null || _planTried) return;
-    _planTried = true;
-    final areas = ((applied['areas'] as List?) ?? const []).whereType<Json>().toList();
-    final goals = ((applied['goals'] as List?) ?? const []).whereType<Json>().toList();
-    final pushIds = {for (final a in areas) if (asString(a['mode']) == 'PUSH') asString(a['id'])};
-    final goal = goals.where((g) => pushIds.contains(asString(g['areaId']))).firstOrNull ?? goals.firstOrNull;
-    if (goal == null) return;
-    _planAreaId = asString(goal['areaId']);
-    _planAreaName = asString(areas.where((a) => asString(a['id']) == _planAreaId).firstOrNull?['name']);
-    await _run(() async {
-      final p = await widget.repo.proposeGoalPlan(asString(goal['title']), weeklyMinutes: 180);
-      if (mounted) setState(() => _plan = p['plan'] is Json ? p['plan'] as Json : null);
-    });
+  // ---- one two-minute start ----
+
+  FrArea get _startArea => d.areas.firstWhere((a) => a.mode == 'PUSH', orElse: () => d.areas.first);
+
+  String get _startTitle => 'Two minutes on “${d.firstSaid(_startArea.name)}”.';
+
+  Future<void> _startNow() async {
+    final title = _startTitle, area = _startArea.name;
+    final open = widget.startFocus ?? (ctx, t, m, a) => Navigator.of(ctx).push<FocusOutcome>(MaterialPageRoute(builder: (_) => FocusSessionScreen(title: t, minutes: m, areaName: a)));
+    final outcome = await open(context, title, 2, area);
+    if (!mounted) return;
+    // Stopping early counts too: opening it was the start.
+    d.started = outcome != null && outcome.end != FocusEnd.later;
+    await _go(_save);
   }
-
-  Future<void> _keepPlan({required bool startNow}) => _run(() async {
-        final plan = _plan!;
-        final r = await widget.repo.acceptGoalPlan(plan, areaId: _planAreaId);
-        final first = r['firstStep'] is Json ? r['firstStep'] as Json : null;
-        if (startNow && first != null && mounted) {
-          final title = asString(first['title']);
-          final minutes = asInt(first['minutes'], 15);
-          final open = widget.startFocus ??
-              (ctx, t, m, a) => Navigator.of(ctx).push<FocusOutcome>(MaterialPageRoute(builder: (_) => FocusSessionScreen(title: t, minutes: m, areaName: a)));
-          final outcome = await open(context, title, minutes, _planAreaName ?? '');
-          if (outcome?.end == FocusEnd.done) {
-            try {
-              await widget.repo.respondNow('TASK', asString(first['id']), 'DONE');
-            } on ApiException catch (_) {
-              // It stays as a step; nothing is lost.
-            }
-          }
-        }
-        await _go(5);
-      });
 
   Future<void> _finish(AppUser? saved) async {
     await FirstRunDraft.clear();
@@ -231,7 +193,8 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(Sp.side, Sp.x4, Sp.side, Sp.x4),
                     children: [
-                      Stagger(key: ValueKey('${draft.step}-$_busy-$_weekSet-${_plan != null}'), gap: Sp.x4, children: _content(themed, c)),
+                      // Keyed by the step only: a tap on a choice must not replay the entrance.
+                      Stagger(key: ValueKey('${draft.step}-$_busy'), gap: Sp.x4, children: _content(themed, c)),
                     ],
                   ),
                 ),
@@ -243,26 +206,23 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
 
   Widget _top(AllyColors c) {
     final step = d.step;
+    // After setting up there is no going back: it would add everything again.
+    final back = step > _tell && step <= _day && d.applied == null && !_busy;
     return Padding(
       padding: const EdgeInsets.fromLTRB(Sp.x2, Sp.x1, Sp.side, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          if (step > 0 && step < 4 && !_busy)
-            AllyButton('Back', kind: AllyButtonKind.ghost, icon: Icons.arrow_back_rounded, onPressed: () => _go(step - 1))
-          else
-            const SizedBox(height: 48),
+          if (back) AllyButton('Back', kind: AllyButtonKind.ghost, icon: Icons.arrow_back_rounded, onPressed: () => _go(step - 1)) else const SizedBox(height: 48),
           const Spacer(),
-          if (step < 5) Text('${step + 1} / 5', style: AllyType.num(color: c.faint)),
+          if (step < _save) Text('${step + 1} / $_save', style: AllyType.num(color: c.faint)),
         ]),
-        if (step < 5)
+        if (step < _save)
           Padding(
             padding: const EdgeInsets.only(left: Sp.x3),
             child: Row(children: [
-              for (var i = 0; i < 5; i++) ...[
+              for (var i = 0; i < _save; i++) ...[
                 if (i > 0) const SizedBox(width: Sp.x1),
-                Expanded(
-                  child: Container(height: 4, decoration: BoxDecoration(color: i <= step ? c.ink : c.raised, borderRadius: BorderRadius.circular(2))),
-                ),
+                Expanded(child: Container(height: 4, decoration: BoxDecoration(color: i <= step ? c.ink : c.raised, borderRadius: BorderRadius.circular(2)))),
               ],
             ]),
           ),
@@ -273,9 +233,9 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
   List<Widget> _content(BuildContext themed, AllyColors c) {
     final err = _error == null ? null : AllyNote(_error!);
     return switch (d.step) {
-      0 => [
-          Text('What do you want in your life right now?', style: AllyType.h1(color: c.ink)),
-          Text('Everything: goals, half-ideas, chores. Messy is fine. Speak or type.', style: AllyType.body(color: c.muted)),
+      _tell => [
+          Text('Tell me about your life.', style: AllyType.h1(color: c.ink)),
+          Text('Everything, messy is fine. Any mix of languages. Type or speak.', style: AllyType.body(color: c.muted)),
           if (_busy) ...[
             Text('Reading what you said…', style: AllyType.h2(color: c.ink)),
             const AllySkeleton(height: 160, radius: Rad.card),
@@ -287,10 +247,7 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
               maxLength: 4000,
               textCapitalization: TextCapitalization.sentences,
               style: AllyType.body(color: c.ink),
-              decoration: const InputDecoration(
-                hintText: 'For example: get a new job in 3 months, lose some weight, call family more, pay the card bill, maybe learn guitar',
-                counterText: '',
-              ),
+              decoration: const InputDecoration(hintText: 'Work, health, people, things you keep putting off…', counterText: ''),
             ),
             Align(
               alignment: Alignment.centerLeft,
@@ -300,31 +257,29 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
           ],
           ?err,
         ],
-      1 => _heard(themed, c, err),
-      2 => _week(c, err),
-      3 => _modes(themed, c, err),
-      4 => _planStep(c, err),
-      _ => [
-          SaveAccountForm(
-            claim: widget.claim,
-            onSaved: (u) => _finish(u),
-            onLater: () => _finish(null),
-          ),
-        ],
+      _check => _heard(themed, c, err),
+      _push => _pushTwo(c, err),
+      _day => _usualDay(c, err),
+      _moments => _speaksUp(c, err),
+      _start => _oneStart(c, err),
+      _ => _saveStep(c),
     };
   }
 
   Widget? _bottom(AllyColors c) => switch (d.step) {
-        0 => _busy ? null : AllyButton('Sort it for me', wide: true, onPressed: _text.text.trim().length < 3 ? null : _sort),
-        1 => AllyButton('Continue', wide: true, onPressed: d.kept.isEmpty ? null : () => _go(2)),
-        2 => _weekSet
-            ? AllyButton('Continue', wide: true, onPressed: () => _go(3))
-            : AllyButton(_busy ? 'Working it out…' : 'This is my week', wide: true, onPressed: _busy ? null : _setWeek),
-        3 => AllyButton(_busy ? 'Setting up…' : 'Set up my areas', wide: true, onPressed: _busy ? null : _apply),
+        _tell => _busy ? null : AllyButton('Done', wide: true, onPressed: _text.text.trim().length < 3 ? null : _sort),
+        _check => AllyButton('Looks right', wide: true, onPressed: d.kept.isEmpty ? null : () => _go(_push)),
+        _push => AllyButton('Set it like this', wide: true, onPressed: d.areas.any((a) => a.mode == 'PUSH') ? () => _go(_day) : null),
+        _day => AllyButton(_busy ? 'Setting up…' : 'Next', wide: true, onPressed: _busy || d.day == null ? null : _setUp),
+        _moments => AllyButton('Next', wide: true, onPressed: _busy ? null : _keepChoices),
+        _start => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            AllyButton('Start', wide: true, onPressed: _startNow),
+            AllyButton('Not now', kind: AllyButtonKind.ghost, wide: true, onPressed: () => _go(_save)),
+          ]),
         _ => null,
       };
 
-  // ---- step 2: here's what I heard ----
+  // ---- here's what I heard ----
 
   List<Widget> _heard(BuildContext themed, AllyColors c, Widget? err) => [
         Text("Here's what I heard", style: AllyType.h1(color: c.ink)),
@@ -509,157 +464,152 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
     await d.save();
   }
 
-  // ---- step 3: your normal week ----
+  // ---- two to push ----
 
-  List<Widget> _week(AllyColors c, Widget? err) {
-    Widget group(String label, List<String> options, int value, ValueChanged<int> onPick) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+  List<Widget> _pushTwo(AllyColors c, Widget? err) {
+    final others = [for (final a in d.areas) if (a.mode != 'PUSH') a];
+    return [
+      Text('Two to push now', style: AllyType.h1(color: c.ink)),
+      Text('These get fixed time on most days. Tap to change; the others wait their turn.', style: AllyType.body(color: c.muted)),
+      Wrap(spacing: Sp.x2, runSpacing: Sp.x2, children: [
+        for (final a in d.areas)
+          AllyChip(a.name, selected: a.mode == 'PUSH', onTap: () {
+            setState(() => _note = d.togglePush(a) ? null : 'Two at a time. Tap one of the two to swap it out.');
+            d.save();
+          }),
+      ]),
+      if (_note != null) Semantics(liveRegion: true, child: Text(_note!, style: AllyType.small(color: c.muted))),
+      if (others.isNotEmpty)
+        AllyCard(
+          padding: const EdgeInsets.symmetric(horizontal: Sp.x4, vertical: Sp.x1),
+          child: Column(children: [
+            for (var k = 0; k < others.length; k++) ...[
+              if (k > 0) Divider(color: c.line, height: 1),
+              Pressable(
+                scale: 0.985,
+                semanticLabel: '${others[k].name}: ${setupModeLabel(others[k].mode)}. Change',
+                onTap: () {
+                  setState(() => d.nextMode(others[k]));
+                  d.save();
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: Sp.x4),
+                  // Wraps: at large text the mode goes under the name.
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: Sp.x2, runSpacing: Sp.x2, children: [
+                      Text(others[k].name, style: AllyType.body(color: c.ink, w: FontWeight.w600)),
+                      ModeTag(setupModeLabel(others[k].mode)),
+                    ]),
+                  ),
+                ),
+              ),
+            ],
+          ]),
+        ),
+      ?err,
+    ];
+  }
+
+  // ---- your usual day ----
+
+  List<Widget> _usualDay(AllyColors c, Widget? err) {
+    Widget group(String label, List<String> options, int? value, ValueChanged<int> onPick) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(label, style: AllyType.eyebrow(color: c.faint)),
           const SizedBox(height: Sp.x2),
           Wrap(spacing: Sp.x2, runSpacing: Sp.x2, children: [
             for (var i = 0; i < options.length; i++)
-              AllyChip(options[i], selected: value == i, onTap: () => setState(() {
-                    onPick(i);
-                    _weekSet = false;
-                  })),
+              AllyChip(options[i], selected: value == i, onTap: () {
+                setState(() => onPick(i));
+                d.save();
+              }),
           ]),
         ]);
-    final noWork = workDayChoices[_days].$2.isEmpty;
+    final works = d.days != null && setupDayChoices[d.days!].$2.isNotEmpty;
+    final lightsOut = d.sleep == null ? null : setupSleepChoices[d.sleep!].$2;
     return [
-      Text('Your normal week', style: AllyType.h1(color: c.ink)),
-      Text('So Ally only plans into time that is really yours.', style: AllyType.body(color: c.muted)),
-      group('WORK DAYS', [for (final x in workDayChoices) x.$1], _days, (i) => _days = i),
-      if (!noWork) group('WORK HOURS, INCLUDING TRAVEL', [for (final x in workHourChoices) x.$1], _hours, (i) => _hours = i),
-      group('YOU WAKE AROUND', [for (final x in wakeChoices) x.$1], _wake, (i) => _wake = i),
-      group('YOU SLEEP AROUND', [for (final x in sleepChoices) x.$1], _sleep, (i) => _sleep = i),
-      if (_weekSet && d.freeMinutes > 0)
+      Text('Your usual day', style: AllyType.h1(color: c.ink)),
+      Text('Only what Ally can’t guess.', style: AllyType.body(color: c.muted)),
+      group('WORK OR COLLEGE DAYS', [for (final x in setupDayChoices) x.$1], d.days, (i) => d.days = i),
+      if (works) group('HOURS, INCLUDING TRAVEL', [for (final x in setupHourChoices) x.$1], d.hours, (i) => d.hours = i),
+      group('YOU WAKE AROUND', [for (final x in setupWakeChoices) x.$1], d.wake, (i) => d.wake = i),
+      group('LIGHTS OUT AROUND', [for (final x in setupSleepChoices) x.$1], d.sleep, (i) => d.sleep = i),
+      if (d.sleep != null)
         AllyCard(
           strong: true,
-          child: Text('That leaves about ${minutesLabel(d.freeMinutes)} a week that is yours.', style: AllyType.h2(color: c.ink)),
+          child: Text(
+            lightsOut == null
+                ? 'Ally starts with lights out at 23:00, so your free hour is 21:45 to 22:45.'
+                : 'Your free hour: ${clockText(lightsOut - 75)} to ${clockText(lightsOut - 15)}. That’s when Ally would first ask about your energy.',
+            style: AllyType.body(color: c.ink),
+          ),
         ),
       ?err,
     ];
   }
 
-  // ---- step 4: a mode for each area ----
+  // ---- when Ally speaks up ----
 
-  List<Widget> _modes(BuildContext themed, AllyColors c, Widget? err) {
-    final need = neededMinutes(d.areas);
-    final free = d.freeMinutes;
-    return [
-      Text('A mode for each area', style: AllyType.h1(color: c.ink)),
-      Text("Ally's suggestion. Change anything; modes change any time.", style: AllyType.body(color: c.muted)),
-      AllyCard(
-        padding: const EdgeInsets.symmetric(horizontal: Sp.x4, vertical: Sp.x1),
-        child: Column(children: [
-          for (var k = 0; k < d.areas.length; k++) ...[
-            if (k > 0) Divider(color: c.line, height: 1),
-            Pressable(
-              scale: 0.985,
-              onTap: () => _pickMode(themed, d.areas[k]),
-              semanticLabel: '${d.areas[k].name}: ${AreaMode.fromName(d.areas[k].mode).label}. Change',
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: Sp.x3),
+  static const _momentRows = [
+    ('freeTime', 'Free time starts', '“Free till 22:45. How’s your energy?”'),
+    ('reelsPause', 'Before Reels or Shorts', '“Reels today: 22 min.” Open is always one tap.'),
+    ('morningCard', 'First pick-up in the morning', '“Water · Brush”'),
+    ('due', 'Something you asked for is due', '“Call the bank (you said today)”'),
+  ];
+
+  List<Widget> _speaksUp(AllyColors c, Widget? err) => [
+        Text('When Ally speaks up', style: AllyType.h1(color: c.ink)),
+        Text('Four moments, at most three a day. Each permission is asked only when it’s first needed.', style: AllyType.body(color: c.muted)),
+        AllyCard(
+          padding: const EdgeInsets.symmetric(horizontal: Sp.x4, vertical: Sp.x1),
+          child: Column(children: [
+            for (var k = 0; k < _momentRows.length; k++) ...[
+              if (k > 0) Divider(color: c.line, height: 1),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: Sp.x2),
                 child: Row(children: [
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      AreaLabel(d.areas[k].name, color: c.area(k)),
-                      const SizedBox(height: 2),
-                      Text(d.areas[k].reason, style: AllyType.small(color: c.muted)),
+                      Text(_momentRows[k].$2, style: AllyType.body(color: c.ink, w: FontWeight.w600)),
+                      Text(_momentRows[k].$3, style: AllyType.small(color: c.muted)),
                     ]),
                   ),
                   const SizedBox(width: Sp.x2),
-                  ModeTag(AreaMode.fromName(d.areas[k].mode).label),
+                  AllySwitch(
+                    value: d.moments[_momentRows[k].$1] ?? true,
+                    semanticLabel: _momentRows[k].$2,
+                    onChanged: (on) {
+                      setState(() => d.moments[_momentRows[k].$1] = on);
+                      d.save();
+                    },
+                  ),
                 ]),
               ),
-            ),
-          ],
-        ]),
-      ),
-      Text(
-        free > 0 ? 'About ${minutesLabel(need)} a week to start, of about ${minutesLabel(free)} free.' : 'About ${minutesLabel(need)} a week to start.',
-        style: AllyType.body(color: c.ink),
-      ),
-      if (free > 0 && need > free) const AllyNote('That is more than your free time. Fine to start; Ally keeps the rest light and you can rest an area any time.'),
-      ?err,
-    ];
-  }
-
-  Future<void> _pickMode(BuildContext themed, FrArea a) async {
-    final pushes = d.areas.where((x) => x.mode == 'PUSH' && x != a).length;
-    final m = await showAllySheet<AreaMode>(
-      themed,
-      builder: (ctx) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(a.name, style: AllyType.h2(color: ctx.ac.ink)),
-        const SizedBox(height: Sp.x3),
-        for (final mode in AreaMode.values) ...[
-          AllyCard(
-            strong: mode.name.toUpperCase() == a.mode,
-            onTap: () => Navigator.of(ctx).pop(mode),
-            padding: const EdgeInsets.all(Sp.x4),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(mode.label, style: AllyType.body(color: ctx.ac.ink, w: FontWeight.w600)),
-              Text(mode == AreaMode.push && pushes >= maxPush ? '${mode.meaning} Two areas already push; one moves to Maintain.' : mode.meaning,
-                  style: AllyType.small(color: ctx.ac.muted)),
-            ]),
-          ),
-          const SizedBox(height: Sp.x2),
-        ],
-      ]),
-    );
-    if (m == null) return;
-    setState(() {
-      final to = m.name.toUpperCase();
-      // Push holds two at a time: the oldest other Push steps down to Maintain.
-      if (to == 'PUSH' && pushes >= maxPush) d.areas.firstWhere((x) => x.mode == 'PUSH' && x != a).mode = 'MAINTAIN';
-      a.mode = to;
-      a.reason = m.meaning;
-    });
-    await d.save();
-  }
-
-  // ---- step 5: draft plan and step one ----
-
-  List<Widget> _planStep(AllyColors c, Widget? err) {
-    final plan = _plan;
-    if (plan == null && (_busy || !_planTried)) {
-      return [Text('Drafting your first plan…', style: AllyType.h1(color: c.ink)), const AllySkeleton(height: 200, radius: Rad.card)];
-    }
-    if (plan == null) {
-      return [
-        Text('Your areas are set', style: AllyType.h1(color: c.ink)),
-        Text('Open any area to make a goal concrete when you are ready.', style: AllyType.body(color: c.muted)),
+            ],
+          ]),
+        ),
+        // True until the moments are built (ALLY.md, Stage 2).
+        Text('These start in a coming update. Your choices are kept.', style: AllyType.small(color: c.faint)),
         ?err,
-        AllyButton('Continue', wide: true, onPressed: () => _go(5)),
       ];
-    }
-    final milestones = ((plan['milestones'] as List?) ?? const []).map((e) => '$e').where((e) => e.isNotEmpty).toList();
-    final steps = ((plan['steps'] as List?) ?? const []).whereType<Json>().toList();
-    final first = steps.firstOrNull;
-    return [
-      Text('${_planAreaName ?? 'Your goal'} · draft 1', style: AllyType.h1(color: c.ink)),
-      Text('Good enough to start. It gets better as you go.', style: AllyType.body(color: c.muted)),
-      Text(asString(plan['title']), style: AllyType.h2(color: c.ink)),
-      if (milestones.isNotEmpty)
-        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('MILESTONES', style: AllyType.eyebrow(color: c.faint)),
-          const SizedBox(height: Sp.x1),
-          Text('Small goals of one to four weeks. Change any of them; step one is for the first.', style: AllyType.small(color: c.muted)),
-          const SizedBox(height: Sp.x2),
-          // Keyed by the draft; what is saved is what is shown here.
-          MilestoneEditor(key: ObjectKey(plan), initial: milestones, onChanged: (m) => plan['milestones'] = m),
-        ]),
-      if (first != null)
+
+  // ---- one small start, then save ----
+
+  List<Widget> _oneStart(AllyColors c, Widget? err) => [
+        Text('One small start', style: AllyType.h1(color: c.ink)),
         AllyCard(
           strong: true,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('STEP ONE · ${asInt(first['minutes'], 15)} MIN', style: AllyType.eyebrow(color: c.faint)),
+            Text(_startTitle, style: AllyType.h2(color: c.ink)),
             const SizedBox(height: Sp.x1),
-            Text(asString(first['title']), style: AllyType.h2(color: c.ink)),
+            Text('From ${_startArea.name}. Stopping early still counts.', style: AllyType.body(color: c.muted)),
           ]),
         ),
-      ?err,
-      AllyButton('Start step one now', wide: true, onPressed: _busy ? null : () => _keepPlan(startNow: true)),
-      AllyButton('Keep it, start later', kind: AllyButtonKind.secondary, wide: true, onPressed: _busy ? null : () => _keepPlan(startNow: false)),
-    ];
-  }
+        ?err,
+      ];
+
+  List<Widget> _saveStep(AllyColors c) => [
+        Text(d.started ? 'You started. That’s day one.' : 'That’s fine. You’re set up.', style: AllyType.h2(color: c.ink)),
+        SaveAccountForm(claim: widget.claim, onSaved: (u) => _finish(u), onLater: () => _finish(null)),
+      ];
 }

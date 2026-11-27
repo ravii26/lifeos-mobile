@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../give/give_screen.dart';
+import '../give/kept_screen.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/di/service_locator.dart';
 import '../../core/notifications/agenda_sync.dart';
@@ -207,6 +209,8 @@ class _YouTabState extends State<YouTab> {
   Widget _page(BuildContext themed) {
     final c = themed.ac;
     final things = [
+      _Entry(Icons.post_add_rounded, 'Give Ally something', 'Words or a document, about anything', () => _push(GiveScreen(repo: _repo))),
+      _Entry(Icons.inventory_2_outlined, 'What Ally keeps', 'What you gave it, by part of life', () => _push(KeptScreen(repo: _repo))),
       _Entry(Icons.menu_book_outlined, 'Library', 'Notes, people, saved links', () => _push(LibraryPage(repo: _repo))),
       _Entry(Icons.notifications_none_rounded, 'Reminders', 'Upcoming, and a check that they arrive',
           () => _push(RemindersPage(repo: _repo, onCheckDelivery: () => _push(const RemindersCheckScreen())))),

@@ -70,6 +70,7 @@ String repeatLabel(String rule) {
     'NOTE_UPDATED' => (Icons.sticky_note_2_outlined, 'Updated note: ${a.text}'),
     'PROGRESS_LOGGED' => (Icons.trending_up_rounded, 'Logged: ${a.detail ?? a.text}'),
     'LOG_ADDED' => (Icons.edit_note_rounded, a.text),
+    'RECORDED' => (Icons.check_circle_outline_rounded, 'Kept: ${a.text}'),
     'CONTACT' => (a.kind == 'CALL' ? Icons.call_outlined : Icons.chat_outlined, a.text),
     'LIMIT_SET' => (Icons.speed_rounded, a.text),
     'LIMIT_USED' => (Icons.timelapse_rounded, a.detail ?? a.text),

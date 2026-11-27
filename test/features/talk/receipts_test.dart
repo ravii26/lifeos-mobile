@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lifeos_mobile/data/models/chat.dart';
 import 'package:lifeos_mobile/features/chat/chat_cubit.dart';
+import 'package:lifeos_mobile/features/chat/chat_words.dart';
 import 'package:lifeos_mobile/features/talk/talk_screen.dart';
 import 'package:lifeos_mobile/features/talk/voice_input.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -67,6 +68,12 @@ Future<void> _tap(WidgetTester t, Finder f) async {
 }
 
 void main() {
+  test('something that happened is receipted as kept, with Undo', () {
+    const a = ChatAction(type: 'RECORDED', id: 'e1', text: 'Raj paid 500', activityId: 'a9');
+    expect(describeAction(a).$2, 'Kept: Raj paid 500');
+    expect(a.activityId, 'a9');
+  });
+
   GoogleFonts.config.allowRuntimeFetching = false;
   setUp(() => SharedPreferences.setMockInitialValues({}));
 

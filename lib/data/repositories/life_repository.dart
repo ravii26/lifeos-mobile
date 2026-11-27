@@ -1731,4 +1731,18 @@ class LifeRepository {
     final data = await _api.post('/onboarding/extract', body: {'text': text});
     return OnboardingExtraction.fromJson(data as Json);
   }
+
+  // ---- Give Ally anything (general memory) ----
+
+  /// A few words or a document → items to check. Nothing is saved.
+  Future<Json> understandGiven(String text) async => (await _api.post('/entries/understand', body: {'text': text})) as Json;
+
+  /// The checked items, with the text as given and one Undo.
+  Future<Json> saveGiven(String text, List<Json> items) async => (await _api.post('/entries/save', body: {'text': text, 'items': items})) as Json;
+
+  Future<List<Json>> keptEntries() async => (((await _api.get('/entries')) as Json)['entries'] as List).whereType<Json>().toList();
+
+  /// Returns the Undo id.
+  Future<String?> removeEntry(String id) async => ((await _api.delete('/entries/$id')) as Json?)?['activityId'] as String?;
+
 }
