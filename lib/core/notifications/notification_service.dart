@@ -563,6 +563,8 @@ class NotificationService {
             (raw['actions'] as List? ?? const []).any((a) => a is Map && a['id'] == 'DONE'))
           const AndroidNotificationAction('AG_SMALL', 'Smaller'),
       ];
+      // Less typing: answer the morning and due messages in words, right there.
+      if (!stoppedNote && kind != 'FREE' && actions.length < 3) actions.add(_tellAction);
       await _schedule(
         agendaBase + slot,
         title,
@@ -651,6 +653,9 @@ class NotificationService {
     if (kIsWeb || !await _whenReady()) return;
     await _plugin.cancel(sessionId);
   }
+
+  static const _tellAction = AndroidNotificationAction('AG_TELL', 'Tell Ally',
+      inputs: [AndroidNotificationActionInput(label: 'Tell Ally anything')], allowGeneratedReplies: false);
 
   /// A message Ally sent by itself was answered (a button, or a tap): it was useful
   /// enough not to back off from. A free-time pick counts for the free-time message.
@@ -776,12 +781,37 @@ class NotificationService {
                   android: AndroidNotificationDetails(_agendaChannel.channelId, _agendaChannel.channelName,
                       channelDescription: _agendaChannel.channelDescription, color: _tint, timeoutAfter: 8000)));
           return true;
+        case 'AG_TELL':
+          // Words typed on the notification go to Ally like Talk; the answer comes back in place.
+          final words = r.input?.trim() ?? '';
+          if (words.isEmpty) return true;
+          final reply = await repo.chat(words, const []);
+          await _plugin.show(
+            r.id ?? agendaBase,
+            'Ally',
+            reply.reply,
+            NotificationDetails(
+              android: AndroidNotificationDetails(_agendaChannel.channelId, _agendaChannel.channelName,
+                  channelDescription: _agendaChannel.channelDescription,
+                  color: _tint,
+                  styleInformation: const BigTextStyleInformation(''),
+                  actions: const [_tellAction]),
+            ),
+            payload: jsonEncode({'k': 'TELL'}),
+          );
+          return true;
         case 'SS_SAME':
           // One more set, just like last time, without opening the phone.
           final same = '${p['lt'] ?? ''}';
           if (same.isEmpty) return true;
-          await repo.markPlanDone(same, p['top']?.toString());
+          final kept = await repo.keepDone(same, p['top']?.toString());
           final n = ((p['n'] as num?)?.toInt() ?? 0) + 1;
+          // A new best is said once, as its own small line.
+          final best = kept['best'] as String?;
+          if (best != null) {
+            await _plugin.show(sessionId + 1, best, same,
+                NotificationDetails(android: AndroidNotificationDetails(_agendaChannel.channelId, _agendaChannel.channelName, color: _tint, timeoutAfter: 15000)));
+          }
           sessionSets.value = n;
           await showSession(
             title: '${p['t']}',

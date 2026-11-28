@@ -7,7 +7,18 @@ import 'package:lifeos_mobile/features/session/focus_session_screen.dart';
 
 // "Last time" and "where I stopped", for any activity.
 class _Repo implements LifeRepository {
-  Map<String, dynamic> last = {'last': 'Wed 25 Nov: Song 2', 'stoppedAt': 'the chorus'};
+  Map<String, dynamic> last = {'last': 'Wed 25 Nov: Song 2', 'stoppedAt': 'the chorus', 'lastTitle': 'Song 2', 'steady': null};
+  String? best;
+  final List<String> sets = [];
+
+  @override
+  Future<Map<String, dynamic>> keepDone(String title, String? topic) async {
+    sets.add(title);
+    return {'activityId': 'act-set', 'best': best};
+  }
+
+  @override
+  Future<void> undo(String activityId) async => sets.add('undo:$activityId');
   bool offline = false;
   final List<String> kept = [];
 
@@ -137,5 +148,21 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     expect(find.text('Two minutes in. Keep going?'), findsOneWidget);
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('"Same as last time" keeps one more in one tap, and says a new best once', (t) async {
+    var now = DateTime(2026, 11, 27, 21);
+    final repo = _Repo()
+      ..last = {'last': 'Wed 25 Nov: Squat 30 kg x 10', 'stoppedAt': null, 'lastTitle': 'Squat 30 kg x 10', 'steady': 'Same for 2 weeks. A lighter week, or a different version, often moves it again.'};
+    await _open(t, repo, () => now);
+    expect(find.textContaining('Same for 2 weeks'), findsOneWidget);
+    await _tap(t, 'Same as last time');
+    expect(repo.sets, ['Squat 30 kg x 10']);
+    expect(find.text('1 kept today'), findsOneWidget);
+    repo.best = 'New best: 32.5 kg.';
+    await _tap(t, 'Same as last time');
+    expect(find.text('New best: 32.5 kg.'), findsOneWidget);
+    expect(find.text('2 kept today'), findsOneWidget);
+    await t.pump(const Duration(seconds: 8));
   });
 }

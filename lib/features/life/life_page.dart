@@ -8,6 +8,8 @@ import '../../design/components.dart';
 import '../../design/tokens.dart';
 import '../../design/type.dart';
 import '../you/you_page.dart';
+import '../../core/life/health.dart';
+import 'routine_sheet.dart';
 import 'try_sheet.dart';
 
 /// Your whole life on one page (plan F28, GL7, F17): your picture, where each
@@ -26,6 +28,9 @@ class _LifePageState extends State<LifePage> {
   late final LifeRepository _repo = widget.repo ?? getIt<LifeRepository>();
   Json? _d;
   String? _error;
+  // Health Connect: its state and what it shows (steps, sleep, workouts).
+  String _health = 'unavailable';
+  List<String> _healthLines = const [];
   // Questions put away for now on this visit ("Not now").
   final Set<String> _later = {};
 
@@ -35,7 +40,14 @@ class _LifePageState extends State<LifePage> {
     _load();
   }
 
+  Future<void> _loadHealth() async {
+    final st = await Health.status();
+    final week = st == 'granted' || st == 'some' ? await Health.read() : null;
+    if (mounted) setState(() => (_health = st, _healthLines = week?.lines() ?? const []));
+  }
+
   Future<void> _load() async {
+    _loadHealth();
     try {
       final d = await _repo.life();
       if (mounted) setState(() => (_d = d, _error = null));
@@ -133,8 +145,10 @@ class _LifePageState extends State<LifePage> {
           _vision(themed, c),
           ?_question(themed, c),
           AllyButton('Something to try', icon: Icons.lightbulb_outline_rounded, kind: AllyButtonKind.secondary, wide: true, onPressed: () => openTrySheet(themed, _repo, onChanged: _load)),
+          AllyButton('Change my routine', icon: Icons.schedule_rounded, kind: AllyButtonKind.ghost, wide: true, onPressed: () => openRoutineSheet(themed, _repo)),
           if (_list('trying').isNotEmpty) _trying(themed, c),
           _areas(c),
+          ?_phone(themed, c),
           if (_list('rules').isNotEmpty) _section(c, 'YOUR RULES', [for (final r in _list('rules')) _line(c, '${r['title']}', r['topic'] == 'Other' ? null : '${r['topic']}')]),
           _ideas(themed, c),
           _wins(themed, c),
@@ -236,6 +250,24 @@ class _LifePageState extends State<LifePage> {
             ]),
           ),
       ]);
+
+  /// Steps, sleep and workouts the phone already knows; nothing typed.
+  Widget? _phone(BuildContext themed, AllyColors c) {
+    if (_health == 'unavailable') return null;
+    if (_healthLines.isEmpty && (_health == 'granted' || _health == 'some')) return null;
+    return _section(c, 'FROM YOUR PHONE', [
+      if (_healthLines.isEmpty)
+        Text('Steps, sleep and workouts from Health Connect, without typing anything. Read only.', style: AllyType.body(color: c.muted))
+      else
+        for (final l in _healthLines) _line(c, l, null),
+    ],
+        action: _healthLines.isEmpty
+            ? AllyButton('Use Health Connect', kind: AllyButtonKind.ghost, onPressed: () async {
+                await Health.ask();
+                await _loadHealth();
+              })
+            : null);
+  }
 
   Widget _areas(AllyColors c) {
     final areas = _list('areas');

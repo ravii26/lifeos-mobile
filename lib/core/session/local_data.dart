@@ -20,6 +20,7 @@ class LocalData {
     'ally_moment_backoff_v1', // MomentBackoff.key: which messages were answered
     'ally_bedtime_target_v1', // DayLearning.targetKey: where bedtime is moving to
     'ally_quiet_times_v1', // QuietTimes.key: times messages wait
+    'ally_wake_target_v1', // DayLearning.wakeTargetKey: wake moving with bedtime
     'ally_moment_tuning_v1', // MomentTuning.key: versions of messages kept
     'first_run_draft_v2', // the words typed in setup, if left midway
     'ally_first_run_seen',

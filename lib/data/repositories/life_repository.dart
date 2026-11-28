@@ -1750,6 +1750,9 @@ class LifeRepository {
   Future<Json> ownToday() async => (await _api.get('/entries/today')) as Json;
 
   /// One of them was done: kept as something that happened. Returns the Undo id.
+  /// The same, with a new best when it is one: {activityId, best}.
+  Future<Json> keepDone(String title, String? topic) async => ((await _api.post('/entries/done', body: {'title': title, 'topic': topic})) as Json?) ?? const {};
+
   Future<String?> markPlanDone(String title, String? topic) async => ((await _api.post('/entries/done', body: {'title': title, 'topic': topic})) as Json?)?['activityId'] as String?;
 
 
@@ -1760,6 +1763,15 @@ class LifeRepository {
   /// "Where I stopped", kept for next time. Returns the Undo id.
   Future<String?> keepStopped(String about, String note, {String? topic}) async =>
       ((await _api.post('/entries/stopped', body: {'about': about, 'note': note, 'topic': topic})) as Json?)?['activityId'] as String?;
+
+  // ---- A new day in one sentence ----
+
+  /// What the new day would be, with the honest check. Nothing saved.
+  Future<Json> proposeRoutine(String text) async => (await _api.post('/life/routine/propose', body: {'text': text})) as Json;
+
+  /// "Use this": today's times (or the first step) and the planned things, one Undo.
+  Future<Json> applyRoutine({required String text, required String wake, required String lightsOut, required List<Json> items}) async =>
+      (await _api.post('/life/routine/apply', body: {'text': text, 'wake': wake, 'lightsOut': lightsOut, 'items': items})) as Json;
 
   // ---- Your life on one page (GET /life) ----
 

@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/di/service_locator.dart';
 import '../../data/repositories/life_repository.dart';
 import '../give/give_screen.dart';
+import '../life/routine_sheet.dart';
 import '../../core/life/alarm.dart';
 import '../../core/links/open_link.dart';
 import '../../core/notifications/notification_service.dart';
@@ -153,6 +154,13 @@ class _TalkScreenState extends State<TalkScreen> {
     final t = (text ?? _input.text).trim();
     if (t.isEmpty || context.read<ChatCubit>().state.sending) return;
     if (_listening) _stopListening();
+    // "From tomorrow: wake 6, walk 6:30, lights out 23": the new day on one card (routine_sheet.dart).
+    if (routineAsked(t)) {
+      _input.clear();
+      final words = t.replaceFirst(RegExp(r'^(?:from tomorrow|new routine|my new (?:day|routine)|change my routine)\s*[:,\-]?\s*', caseSensitive: false), '');
+      openRoutineSheet(context, getIt<LifeRepository>(), text: words);
+      return;
+    }
     // "Wake me at 6:30": the phone's own clock opens with it filled in (alarm.dart).
     final alarm = alarmAsked(t);
     if (alarm != null) {

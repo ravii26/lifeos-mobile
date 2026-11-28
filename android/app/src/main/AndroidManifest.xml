@@ -17,6 +17,12 @@
     <!-- Learning the day's real shape from when the screen goes on and off.
          Granted by the person in Android's "usage access" settings; off until then. -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions"/>
+    <!-- Health Connect, read only: steps, sleep, workouts (HealthChannel.kt). Asked in Health Connect's own screen. -->
+    <uses-permission android:name="android.permission.health.READ_STEPS"/>
+    <uses-permission android:name="android.permission.health.READ_SLEEP"/>
+    <uses-permission android:name="android.permission.health.READ_EXERCISE"/>
+    <!-- Health Connect needs Android 8; the app still installs on 7 and simply goes without it. -->
+    <uses-sdk tools:overrideLibrary="androidx.health.connect.client"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <application
         android:label="Ally"
@@ -48,6 +54,10 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <!-- Health Connect asks the app to explain why it reads health data (Android 13 and lower). -->
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"/>
             </intent-filter>
             <!-- lifeos:// deep links (home-screen widget taps, see app_links) -->
             <intent-filter>
@@ -119,6 +129,28 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Health Connect's "why this app reads your data" on Android 14 and later. -->
+        <activity-alias
+            android:name="ViewPermissionUsageActivity"
+            android:exported="true"
+            android:targetActivity=".MainActivity"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE"/>
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS"/>
+            </intent-filter>
+        </activity-alias>
+        <!-- "Tell Ally" in the quick settings shade: opens Talk (TellAllyTile.kt). -->
+        <service
+            android:name=".TellAllyTile"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="Tell Ally"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
         <!-- The pause before Reels (reels/ReelsPauseService) is not declared: Google Play Protect blocks
              an app installed from a file that asks for accessibility. Declare it again for a Play Store build. -->
     </application>
@@ -128,6 +160,7 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <package android:name="com.google.android.apps.healthdata"/>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>

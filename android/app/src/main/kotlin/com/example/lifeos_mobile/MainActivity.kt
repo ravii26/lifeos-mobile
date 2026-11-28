@@ -21,8 +21,10 @@ import java.util.Locale
 class MainActivity : FlutterActivity() {
     // The PDF chooser's answer goes back here.
     private var pdfResult: MethodChannel.Result? = null
+    private var health: HealthChannel? = null
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (health?.onResult(requestCode, resultCode, data) == true) return
         if (requestCode != PICK_PDF) return super.onActivityResult(requestCode, resultCode, data)
         val result = pdfResult ?: return
         pdfResult = null
@@ -47,6 +49,7 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         // Alarm help, private recordings, and screen on/off times (LifeChannels.kt).
         LifeChannels(this).register(flutterEngine.dartExecutor.binaryMessenger)
+        health = HealthChannel(this).also { it.register(flutterEngine.dartExecutor.binaryMessenger) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ally/system").setMethodCallHandler { call, result ->
             when (call.method) {
                 "isBatteryUnrestricted" -> {

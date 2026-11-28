@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'health.dart';
+
 /// Learning the real shape of the day (plan Part H, D2.3): when the person
 /// actually sleeps and wakes, from when the phone's screen went off and on.
 /// Nothing is asked and nothing is changed by itself: Ally offers the times it
@@ -95,7 +97,10 @@ class DayLearning {
   /// Wiped on sign-out (LocalData).
   static const targetKey = 'ally_bedtime_target_v1';
 
-  static Future<bool> hasAccess() async {
+  /// Can Ally see the nights at all: Health Connect sleep, or usage access.
+  static Future<bool> hasAccess() async => await Health.status() == 'granted' || await hasUsageAccess();
+
+  static Future<bool> hasUsageAccess() async {
     try {
       return await _channel.invokeMethod<bool>('hasAccess') ?? false;
     } catch (_) {
@@ -109,8 +114,11 @@ class DayLearning {
     } catch (_) {}
   }
 
-  /// Screen on/off over the last [days], or null without usage access.
+  /// Nights over the last [days]: Health Connect's sleep when allowed (better),
+  /// otherwise screen on/off, or null with neither.
   static Future<List<Night>?> nights({int days = 14}) async {
+    final fromHealth = await Health.read(days: days);
+    if (fromHealth != null && fromHealth.nights.length >= minNights) return fromHealth.nights;
     try {
       final raw = await _channel.invokeMethod<List<Object?>>('screenEvents', {'days': days});
       if (raw == null) return null;
@@ -131,4 +139,17 @@ class DayLearning {
     final p = await SharedPreferences.getInstance();
     minutes == null ? await p.remove(targetKey) : await p.setInt(targetKey, minutes);
   }
+
+  /// The wake time moving with bedtime (a routine change in steps), or null.
+  static const wakeTargetKey = 'ally_wake_target_v1';
+
+  static Future<int?> wakeTarget() async => (await SharedPreferences.getInstance()).getInt(wakeTargetKey);
+
+  static Future<void> setWakeTarget(int? minutes) async {
+    final p = await SharedPreferences.getInstance();
+    minutes == null ? await p.remove(wakeTargetKey) : await p.setInt(wakeTargetKey, minutes);
+  }
+
+  /// With a bedtime step, wake moves 30 minutes earlier too, never past its own target.
+  static int wakeWithStep(int currentWake, int? wakeTarget) => wakeTarget == null ? currentWake : (currentWake - stepMinutes < wakeTarget ? wakeTarget : currentWake - stepMinutes);
 }

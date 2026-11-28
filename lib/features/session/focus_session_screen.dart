@@ -131,6 +131,8 @@ class _FocusSessionScreenState extends State<FocusSessionScreen> with SingleTick
   // The last time they did this, and where they stopped (GET /entries/last).
   String? _last;
   String? _stoppedAt;
+  // The same number for weeks: one idea, shown under Last time.
+  String? _steady;
 
   // Where they stop this time, kept for next time when written.
   final _stopNote = TextEditingController();
@@ -178,15 +180,18 @@ class _FocusSessionScreenState extends State<FocusSessionScreen> with SingleTick
     final repo = widget.repo;
     if (what.isEmpty || repo == null) return;
     try {
-      final undo = await repo.markPlanDone(what, widget.areaName);
+      final kept = await repo.keepDone(what, widget.areaName);
+      final undo = kept['activityId'] as String?;
+      final best = kept['best'] as String?;
       if (!mounted) return;
+      if (best != null) HapticFeedback.mediumImpact();
       setState(() {
         _sets++;
         if (typed != null) _lastTitle = what;
       });
       sessionSets.value = _sets;
       _showCard();
-      showAllyToast(context, '$_sets kept: $what',
+      showAllyToast(context, best ?? '$_sets kept: $what',
           onUndo: undo == null
               ? null
               : () async {
@@ -242,6 +247,7 @@ class _FocusSessionScreenState extends State<FocusSessionScreen> with SingleTick
         _last = asStringOrNull(j['last']);
         _stoppedAt = asStringOrNull(j['stoppedAt']);
         _lastTitle = asStringOrNull(j['lastTitle']);
+        _steady = asStringOrNull(j['steady']);
       });
       _showCard();
     } catch (_) {
@@ -437,6 +443,7 @@ class _FocusSessionScreenState extends State<FocusSessionScreen> with SingleTick
         const SizedBox(height: Sp.x1),
         if (_last != null) Text(_last!, style: AllyType.body(color: c.ink)),
         if (_stoppedAt != null) Text('You stopped at: $_stoppedAt', style: AllyType.body(color: c.muted)),
+        if (_steady != null) ...[const SizedBox(height: Sp.x1), Text(_steady!, style: AllyType.small(color: c.muted))],
       ]),
     );
   }

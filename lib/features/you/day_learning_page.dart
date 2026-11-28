@@ -4,6 +4,7 @@ import '../../core/api/api_exception.dart';
 import '../../core/di/service_locator.dart';
 import '../../core/life/alarm.dart';
 import '../../core/life/day_learning.dart';
+import '../../core/life/health.dart';
 import '../../data/models/json.dart';
 import '../../data/repositories/life_repository.dart';
 import '../../design/components.dart';
@@ -29,6 +30,7 @@ class DayLearningPage extends StatefulWidget {
 class _DayLearningPageState extends State<DayLearningPage> with WidgetsBindingObserver {
   late final LifeRepository _repo = widget.repo ?? getIt<LifeRepository>();
   bool? _access;
+  String _health = 'unavailable';
   List<Night> _nights = const [];
   List<Json> _schedule = const [];
   int? _target;
@@ -58,6 +60,7 @@ class _DayLearningPageState extends State<DayLearningPage> with WidgetsBindingOb
 
   Future<void> _load() async {
     final access = await DayLearning.hasAccess();
+    final health = await Health.status();
     final nights = access ? await DayLearning.nights() ?? const <Night>[] : const <Night>[];
     final target = await DayLearning.target();
     List<Json> schedule = _schedule;
@@ -69,6 +72,7 @@ class _DayLearningPageState extends State<DayLearningPage> with WidgetsBindingOb
     if (!mounted) return;
     setState(() {
       _access = access;
+      _health = health;
       _nights = nights;
       _target = target;
       _schedule = schedule;
@@ -123,22 +127,35 @@ class _DayLearningPageState extends State<DayLearningPage> with WidgetsBindingOb
   @override
   Widget build(BuildContext context) => YouPage(
         title: 'Your day, learned',
-        sub: 'From when your screen goes on and off. No apps or content are read, and nothing changes until you say.',
+        sub: 'From Health Connect sleep, or when your screen goes on and off. No apps or content are read, and nothing changes until you say.',
         loading: _access == null,
         onRefresh: _load,
         children: (themed, c) {
           final learned = learnedDay(_nights);
           final saved = _saved;
-          final step = saved != null && _target != null ? nextBedtimeStep(current: saved.sleep, target: _target!, nights: _nights) : null;
+          // Without usage access Ally can't see whether a step held, so the next one is theirs to take.
+          final blind = _access != true;
+          final step = saved == null || _target == null
+              ? null
+              : blind
+                  ? (saved.sleep > _target! ? (saved.sleep - stepMinutes < _target! ? _target! : saved.sleep - stepMinutes) : null)
+                  : nextBedtimeStep(current: saved.sleep, target: _target!, nights: _nights);
           return [
             if (_access != true)
               AllyCard(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Text('Let Ally see when your screen goes on and off', style: AllyType.h2(color: c.ink)),
+                  Text('Let Ally see your nights', style: AllyType.h2(color: c.ink)),
                   const SizedBox(height: Sp.x1),
-                  Text('Android calls this "usage access". Find Ally in the list and turn it on, then come back.', style: AllyType.body(color: c.muted)),
+                  Text('Either is enough. Health Connect gives sleep from a watch or a sleep app; usage access gives when your screen goes on and off.', style: AllyType.body(color: c.muted)),
                   const SizedBox(height: Sp.x3),
-                  AllyButton('Open the setting', wide: true, onPressed: DayLearning.openSettings),
+                  if (_health != 'unavailable') ...[
+                    AllyButton('Use Health Connect', wide: true, onPressed: () async {
+                      await Health.ask();
+                      await _load();
+                    }),
+                    const SizedBox(height: Sp.x2),
+                  ],
+                  AllyButton('Open usage access', kind: _health != 'unavailable' ? AllyButtonKind.secondary : AllyButtonKind.main, wide: true, onPressed: DayLearning.openSettings),
                 ]),
               )
             else if (learned == null)
@@ -180,9 +197,12 @@ class _DayLearningPageState extends State<DayLearningPage> with WidgetsBindingOb
                 ]),
                 if (step != null) ...[
                   const SizedBox(height: Sp.x3),
-                  Text('Bedtime at ${clockOf(saved!.sleep)} held. Next step: ${clockOf(step)}?', style: AllyType.body(color: c.ink)),
+                  Text(blind ? 'When you feel ready, the next step: ${clockOf(step)}.' : 'Bedtime at ${clockOf(saved!.sleep)} held. Next step: ${clockOf(step)}?', style: AllyType.body(color: c.ink)),
                   const SizedBox(height: Sp.x2),
-                  AllyButton('Move to ${clockOf(step)}', wide: true, onPressed: _busy ? null : () => _use(themed, sleep: step, said: 'Lights out at ${clockOf(step)} from today.')),
+                  AllyButton('Move to ${clockOf(step)}', wide: true, onPressed: _busy ? null : () async {
+                    final wake = DayLearning.wakeWithStep(saved!.wake, await DayLearning.wakeTarget());
+                    if (themed.mounted) await _use(themed, sleep: step, wake: wake, said: 'Lights out at ${clockOf(step)} from today${wake != saved.wake ? ', up at ${clockOf(wake)}' : ''}.');
+                  }),
                 ],
               ]),
             ),

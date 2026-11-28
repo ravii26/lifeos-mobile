@@ -60,5 +60,8 @@ dependencies {
     // Home-screen widget (Glance) + its WorkManager-based periodic refresh.
     implementation("androidx.glance:glance-appwidget:1.1.1")
     implementation("androidx.work:work-runtime-ktx:2.9.1")
+    // Health Connect: steps, sleep and workouts, read only (HealthChannel.kt).
+    implementation("androidx.health.connect:connect-client:1.1.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     testImplementation("junit:junit:4.13.2")
 }
