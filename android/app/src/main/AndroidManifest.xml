@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Habit reminder notifications -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
@@ -11,6 +12,11 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
     <!-- Multimodal capture: on-device voice dictation + photos -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <!-- "Wake me at 6:30": opens the phone's clock with the alarm filled in. -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM"/>
+    <!-- Learning the day's real shape from when the screen goes on and off.
+         Granted by the person in Android's "usage access" settings; off until then. -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <application
         android:label="Ally"

@@ -1,3 +1,4 @@
+import '../life/private_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/offline_store.dart';
@@ -17,6 +18,9 @@ class LocalData {
     'ally_setup_v1', // SetupStore.key: what setup told Ally
     'ally_moment_switches_v1', // SetupStore.switchesKey: switches changed in You
     'ally_moment_backoff_v1', // MomentBackoff.key: which messages were answered
+    'ally_bedtime_target_v1', // DayLearning.targetKey: where bedtime is moving to
+    'ally_quiet_times_v1', // QuietTimes.key: times messages wait
+    'ally_moment_tuning_v1', // MomentTuning.key: versions of messages kept
     'first_run_draft_v2', // the words typed in setup, if left midway
     'ally_first_run_seen',
     'active_focus_session_id',
@@ -37,6 +41,8 @@ class LocalData {
     }
     await prefs.remove(_ownerKey);
     await NotificationService.instance.cancelAll();
+    // Private writing and recordings belong to the account that made them.
+    await PrivateStore.wipe();
   }
 
   /// Called before an account opens. If the phone last held someone else's

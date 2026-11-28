@@ -8,7 +8,6 @@ import 'package:lifeos_mobile/data/models/user.dart';
 import 'package:lifeos_mobile/data/repositories/auth_repository.dart';
 import 'package:lifeos_mobile/data/repositories/life_repository.dart';
 import 'package:lifeos_mobile/design/components.dart';
-import 'package:lifeos_mobile/engine/ally_engine.dart';
 import 'package:lifeos_mobile/features/auth/bloc/auth_bloc.dart';
 import 'package:lifeos_mobile/features/firstrun/first_run_data.dart';
 import 'package:lifeos_mobile/features/firstrun/first_run_screen.dart';
@@ -216,12 +215,11 @@ void main() {
     expect(opened, 'Two minutes on “Lose some weight”.|2|Health');
     expect(find.text('You started. That’s day one.'), findsOneWidget);
 
-    // What the rules will read.
-    final profile = (await SetupStore.load())!;
-    expect(profile['reels'], isNotNull);
-    expect((profile['moments'] as Map)['reelsPause'], isFalse);
-    expect(answer('what now', const Moment(day: 'Tue', t: 1310, energy: 'okay'), profile).title, 'Two minutes on “Pay the card bill”.');
-    expect(answer('what now', const Moment(day: 'Tue', t: 700), profile).body, 'Ally stays quiet until 20:00.');
+    // What setup kept: plain answers, including which messages may come.
+    final setup = (await SetupStore.load())!;
+    expect((setup['moments'] as Map)['reelsPause'], isFalse);
+    expect((setup['areas'] as List).map((a) => (a as Map)['name']), contains('Health'));
+    expect(SetupStore.allows(await SetupStore.moments(), 'FREE'), isTrue);
 
     await t.enterText(find.widgetWithText(TextField, 'Your name'), 'Sam');
     await t.enterText(find.widgetWithText(TextField, 'Email'), 'sam@example.com');

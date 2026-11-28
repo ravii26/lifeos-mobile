@@ -3,7 +3,7 @@ import '../../data/models/json.dart';
 /// The four general kinds, whatever the subject (server: entry.rules.ts).
 const givenKinds = {'PLAN': 'Plan', 'TODO': 'To do', 'LOOKUP': 'Look up', 'HAPPENED': 'Happened'};
 
-const _dayNames = {'MON': 'Mon', 'TUE': 'Tue', 'WED': 'Wed', 'THU': 'Thu', 'FRI': 'Fri', 'SAT': 'Sat', 'SUN': 'Sun'};
+const dayNames = {'MON': 'Mon', 'TUE': 'Tue', 'WED': 'Wed', 'THU': 'Thu', 'FRI': 'Fri', 'SAT': 'Sat', 'SUN': 'Sun'};
 const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /// One thing Ally read from what the person gave, or one it keeps.
@@ -13,9 +13,9 @@ class GivenItem {
   String title;
   final String? id;
   final String? detail;
-  final List<String> days;
-  final String? time;
-  final String? date;
+  List<String> days;
+  String? time;
+  String? date;
   final List<Json> numbers;
   final String? quote;
 
@@ -40,7 +40,7 @@ class GivenItem {
   String get facts {
     final when = date == null ? null : DateTime.tryParse(date!);
     return [
-      if (days.length == 7) 'Every day' else if (days.isNotEmpty) days.map((d) => _dayNames[d] ?? d).join(', '),
+      if (days.length == 7) 'Every day' else if (days.isNotEmpty) days.map((d) => dayNames[d] ?? d).join(', '),
       ?time,
       if (when != null) '${when.day} ${_months[when.month - 1]}',
       for (final n in numbers) [if (n['label'] != null) '${n['label']}', '${_number(n['value'])}${n['unit'] == null ? '' : ' ${n['unit']}'}'].join(' '),

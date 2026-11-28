@@ -35,7 +35,10 @@ class CompletionScreen extends StatefulWidget {
   final String? nextLine;
   final bool canUndo;
 
-  const CompletionScreen({super.key, required this.title, this.minutes, this.area, this.nextLine, required this.canUndo});
+  /// "Keep as a win": kept on the life page (plan F8, general). Null hides it.
+  final Future<String?> Function()? keepWin;
+
+  const CompletionScreen({super.key, required this.title, this.minutes, this.area, this.nextLine, required this.canUndo, this.keepWin});
 
   @override
   State<CompletionScreen> createState() => _CompletionScreenState();
@@ -45,6 +48,20 @@ class _CompletionScreenState extends State<CompletionScreen> with SingleTickerPr
   // The ring moves first, the tick draws over its end (the prototype's 350 ms delay).
   late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1250));
   bool _started = false;
+  bool _won = false;
+
+  Future<void> _keepWin() async {
+    setState(() => _won = true);
+    try {
+      await widget.keepWin!();
+      if (mounted) showAllyToast(context, 'Kept as a win.');
+    } catch (_) {
+      if (mounted) {
+        setState(() => _won = false);
+        showAllyToast(context, "Couldn't keep it just now.");
+      }
+    }
+  }
 
   @override
   void didChangeDependencies() {
@@ -132,6 +149,10 @@ class _CompletionScreenState extends State<CompletionScreen> with SingleTickerPr
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         AllyButton('Back to today', wide: true, onPressed: () => Navigator.of(context).pop()),
                         const SizedBox(height: Sp.x2),
+                        if (widget.keepWin != null) ...[
+                          AllyButton(_won ? 'Kept as a win' : 'Keep as a win', kind: AllyButtonKind.ghost, icon: Icons.star_outline_rounded, wide: true, onPressed: _won ? null : _keepWin),
+                          const SizedBox(height: Sp.x2),
+                        ],
                         Row(children: [
                           if (widget.canUndo) ...[
                             Expanded(

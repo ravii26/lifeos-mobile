@@ -26,6 +26,7 @@ class SearchHit {
         'SAVE' => 'Saved',
         'PROJECT' => 'Goal',
         'MEMORY' => 'Ally remembers',
+        'ENTRY' => 'Kept',
         _ => '',
       };
 
@@ -35,6 +36,7 @@ class SearchHit {
         'SAVE' => Icons.play_circle_outline_rounded,
         'PROJECT' => Icons.flag_outlined,
         'MEMORY' => Icons.auto_awesome_outlined,
+        'ENTRY' => Icons.inventory_2_outlined,
         _ => Icons.search_rounded,
       };
 }

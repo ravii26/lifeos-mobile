@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/api/api_exception.dart';
+import '../../core/notifications/notification_service.dart';
 import '../../data/models/json.dart';
 import '../../data/repositories/life_repository.dart';
 import '../../design/appearance.dart';
@@ -140,13 +142,97 @@ class _FocusSessionScreenState extends State<FocusSessionScreen> with SingleTick
   bool get _running => _since != null;
   Duration get _plan => Duration(minutes: widget.minutes < 1 ? 1 : widget.minutes);
 
+  // The card on the lock screen while this runs (not in tests, where there is no phone).
+  static final bool _lockScreenCard = !Platform.environment.containsKey('FLUTTER_TEST');
+
+  // Last time's words, for "Same as last time", and how many were kept today.
+  String? _lastTitle;
+  int _sets = 0;
+
   @override
   void initState() {
     super.initState();
     _tick = Timer.periodic(const Duration(seconds: 1), (_) => _update());
     if (_briefing) _loadBrief();
     if (widget.repo != null) _loadLast();
+    sessionSets.value = 0;
+    sessionSets.addListener(_setsFromCard);
+    _showCard();
   }
+
+  void _setsFromCard() {
+    if (mounted && sessionSets.value > _sets) setState(() => _sets = sessionSets.value);
+  }
+
+  void _showCard() {
+    if (!_lockScreenCard) return;
+    final started = _now.subtract(_elapsed);
+    NotificationService.instance
+        .showSession(title: _title, since: started, last: _last, lastTitle: _lastTitle, topic: widget.areaName, sets: _sets)
+        .ignore();
+  }
+
+  /// One more, just like last time (or what they type), kept as something that happened.
+  Future<void> _keepSet([String? typed]) async {
+    final what = (typed ?? _lastTitle ?? '').trim();
+    final repo = widget.repo;
+    if (what.isEmpty || repo == null) return;
+    try {
+      final undo = await repo.markPlanDone(what, widget.areaName);
+      if (!mounted) return;
+      setState(() {
+        _sets++;
+        if (typed != null) _lastTitle = what;
+      });
+      sessionSets.value = _sets;
+      _showCard();
+      showAllyToast(context, '$_sets kept: $what',
+          onUndo: undo == null
+              ? null
+              : () async {
+                  await repo.undo(undo);
+                  if (mounted) setState(() => _sets = _sets > 0 ? _sets - 1 : 0);
+                  _showCard();
+                });
+    } on ApiException catch (e) {
+      if (mounted) showAllyToast(context, e.message);
+    }
+  }
+
+  Future<void> _typeSet() async {
+    var typed = _lastTitle ?? '';
+    final ok = await showAllySheet<bool>(
+      context,
+      builder: (ctx) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('What you just did', style: AllyType.h2(color: ctx.ac.ink)),
+        const SizedBox(height: Sp.x1),
+        Text('With any numbers: "30 kg x 10", "2 pages", "song 2, the chorus".', style: AllyType.small(color: ctx.ac.muted)),
+        const SizedBox(height: Sp.x3),
+        TextFormField(
+          initialValue: typed,
+          autofocus: true,
+          maxLength: 200,
+          style: AllyType.body(color: ctx.ac.ink),
+          decoration: const InputDecoration(counterText: ''),
+          onChanged: (v) => typed = v,
+        ),
+        const SizedBox(height: Sp.x3),
+        AllyButton('Keep it', wide: true, onPressed: () => Navigator.of(ctx).pop(true)),
+      ]),
+    );
+    if (ok == true && typed.trim().isNotEmpty) await _keepSet(typed);
+  }
+
+  Widget _setButtons(AllyColors c) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (_sets > 0) Text('$_sets kept today', textAlign: TextAlign.center, style: AllyType.small(color: c.muted)),
+        Row(children: [
+          if (_lastTitle != null) ...[
+            Expanded(child: AllyButton('Same as last time', kind: AllyButtonKind.secondary, wide: true, onPressed: () => _keepSet())),
+            const SizedBox(width: Sp.x2),
+          ],
+          Expanded(child: AllyButton(_lastTitle == null ? 'Log what I did' : 'Something different', kind: AllyButtonKind.ghost, wide: true, onPressed: _typeSet)),
+        ]),
+      ]);
 
   Future<void> _loadLast() async {
     try {
@@ -155,7 +241,9 @@ class _FocusSessionScreenState extends State<FocusSessionScreen> with SingleTick
       setState(() {
         _last = asStringOrNull(j['last']);
         _stoppedAt = asStringOrNull(j['stoppedAt']);
+        _lastTitle = asStringOrNull(j['lastTitle']);
       });
+      _showCard();
     } catch (_) {
       // Offline or an older server: the screen works without it.
     }
@@ -272,6 +360,8 @@ class _FocusSessionScreenState extends State<FocusSessionScreen> with SingleTick
     _tick?.cancel();
     _breath.dispose();
     _stopNote.dispose();
+    sessionSets.removeListener(_setsFromCard);
+    if (_lockScreenCard) NotificationService.instance.cancelSession().ignore();
     super.dispose();
   }
 
@@ -418,6 +508,7 @@ class _FocusSessionScreenState extends State<FocusSessionScreen> with SingleTick
       ]),
       const SizedBox(height: Sp.x3),
       if (_keepGoingShown) ...[_keepGoing(c), const SizedBox(height: Sp.x3)],
+      if (widget.repo != null) ...[_setButtons(c), const SizedBox(height: Sp.x3)],
       _stopField(c),
       const SizedBox(height: Sp.x3),
       AllyButton('Done', icon: Icons.check_rounded, wide: true, onPressed: _busy ? null : () => _end(FocusEnd.done)),
@@ -524,7 +615,7 @@ class _FocusSessionScreenState extends State<FocusSessionScreen> with SingleTick
                     ],
                     const SizedBox(height: Sp.x4),
                     if (_keepGoingShown) ...[_keepGoing(c), const SizedBox(height: Sp.x3)],
-                    if (widget.repo != null) ...[_stopField(c), const SizedBox(height: Sp.x3)],
+                    if (widget.repo != null) ...[_setButtons(c), const SizedBox(height: Sp.x3), _stopField(c), const SizedBox(height: Sp.x3)],
                     AllyButton('Done', icon: Icons.check_rounded, wide: true, onPressed: () => _end(FocusEnd.done)),
                     const SizedBox(height: Sp.x2),
                     Row(children: [

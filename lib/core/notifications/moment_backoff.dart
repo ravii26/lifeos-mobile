@@ -28,7 +28,7 @@ class MomentBackoff {
   static const stopAfter = 3;
 
   /// Records kept per kind; older ones never change a decision.
-  static const _keep = 12;
+  static const _keep = 30;
 
   // ---- pure rules ----
 
@@ -108,13 +108,16 @@ class MomentRecord {
   final String day; // YYYY-MM-DD
   MomentOutcome outcome;
   final DateTime? at; // when it was due to show (scheduled ones)
-  MomentRecord(this.day, this.outcome, [this.at]);
+  /// Which version of a small comparison it ran (moment_tuning.dart), if any.
+  final int? version;
+  MomentRecord(this.day, this.outcome, [this.at, this.version]);
 
-  Map<String, dynamic> toJson() => {'d': day, 'o': outcome.name, if (at != null) 'at': at!.toIso8601String()};
+  Map<String, dynamic> toJson() => {'d': day, 'o': outcome.name, if (at != null) 'at': at!.toIso8601String(), if (version != null) 'v': version};
   factory MomentRecord.fromJson(Map<String, dynamic> j) => MomentRecord(
         '${j['d']}',
         MomentOutcome.values.firstWhere((o) => o.name == j['o'], orElse: () => MomentOutcome.ignored),
         j['at'] == null ? null : DateTime.tryParse('${j['at']}'),
+        (j['v'] as num?)?.toInt(),
       );
 }
 
@@ -128,14 +131,14 @@ class MomentState {
   List<MomentRecord> of(String kind) => history[kind] ?? const [];
 
   /// Sets the day's record for [kind]. An answer always wins over what was there.
-  void mark(String kind, String day, MomentOutcome o, {DateTime? at}) {
+  void mark(String kind, String day, MomentOutcome o, {DateTime? at, int? version}) {
     final list = history.putIfAbsent(kind, () => []);
     final i = list.indexWhere((r) => r.day == day);
     if (i >= 0) {
       if (list[i].outcome == MomentOutcome.answered) return;
-      list[i] = MomentRecord(day, o, at ?? list[i].at);
+      list[i] = MomentRecord(day, o, at ?? list[i].at, version ?? list[i].version);
     } else {
-      list.add(MomentRecord(day, o, at));
+      list.add(MomentRecord(day, o, at, version));
       list.sort((a, b) => a.day.compareTo(b.day));
     }
     if (list.length > MomentBackoff.keep) list.removeRange(0, list.length - MomentBackoff.keep);

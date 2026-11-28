@@ -939,7 +939,7 @@ class _AreaPageState extends State<AreaPage> {
       await _reload();
       if (!mounted) return;
       final choice = await Navigator.of(context).push<DoneChoice>(MaterialPageRoute(
-        builder: (_) => CompletionScreen(title: title, minutes: outcome!.minutes, canUndo: id != null),
+        builder: (_) => CompletionScreen(title: title, minutes: outcome!.minutes, canUndo: id != null, keepWin: () => widget.repo.keepWin(title, topic: _area.name)),
       ));
       if (choice == DoneChoice.undo && id != null && themed.mounted) await _undo(themed, id);
     } on QueuedOfflineException {

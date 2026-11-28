@@ -45,6 +45,8 @@ class MainActivity : FlutterActivity() {
     // battery saver holds back reminders unless Ally is left out of it.
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // Alarm help, private recordings, and screen on/off times (LifeChannels.kt).
+        LifeChannels(this).register(flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ally/system").setMethodCallHandler { call, result ->
             when (call.method) {
                 "isBatteryUnrestricted" -> {

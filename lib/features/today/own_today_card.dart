@@ -19,7 +19,6 @@ class OwnTodayCard extends StatefulWidget {
 }
 
 class _OwnTodayCardState extends State<OwnTodayCard> {
-  String? _now;
   List<Json> _plans = const [];
 
   @override
@@ -33,7 +32,6 @@ class _OwnTodayCardState extends State<OwnTodayCard> {
       final r = await widget.repo.ownToday();
       if (!mounted) return;
       setState(() {
-        _now = asStringOrNull(r['now']);
         _plans = ((r['plans'] as List?) ?? const []).whereType<Json>().toList();
       });
     } on ApiException catch (_) {
@@ -64,14 +62,14 @@ class _OwnTodayCardState extends State<OwnTodayCard> {
 
   @override
   Widget build(BuildContext context) {
-    if (_plans.isEmpty && _now == null) return const SizedBox.shrink();
+    // "What now" lives in Today's one thing, which now chooses from these too.
+    if (_plans.isEmpty) return const SizedBox.shrink();
     final c = context.ac;
     return AllyCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('FROM WHAT YOU GAVE ALLY', style: AllyType.eyebrow(color: c.faint)),
-          if (_now != null) ...[const SizedBox(height: Sp.x1), Text(_now!, style: AllyType.body(color: c.ink, w: FontWeight.w600))],
+          Text('YOUR PLANS TODAY', style: AllyType.eyebrow(color: c.faint)),
           for (final plan in _plans)
             Row(
               children: [

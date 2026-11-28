@@ -5,11 +5,13 @@ import 'package:speech_to_text/speech_to_text.dart';
 
 /// The language chosen on the listening bar. English and Hinglish both use the
 /// Indian English recogniser (Ally reads Hinglish typed in Latin letters);
-/// Hindi uses the Hindi one.
+/// Hindi and Gujarati use their own (the phone's Google speech must have the
+/// language; most Android phones in India do).
 enum VoiceLang {
   english('English', 'en_IN'),
   hinglish('Hinglish', 'en_IN'),
-  hindi('हिन्दी', 'hi_IN');
+  hindi('हिन्दी', 'hi_IN'),
+  gujarati('ગુજરાતી', 'gu_IN');
 
   final String label;
   final String locale;

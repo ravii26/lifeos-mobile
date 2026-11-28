@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/di/service_locator.dart';
+import '../../data/repositories/life_repository.dart';
+import '../give/give_screen.dart';
+import '../../core/life/alarm.dart';
 import '../../core/links/open_link.dart';
 import '../../core/notifications/notification_service.dart';
 import '../../core/system/system_settings.dart';
@@ -149,6 +153,16 @@ class _TalkScreenState extends State<TalkScreen> {
     final t = (text ?? _input.text).trim();
     if (t.isEmpty || context.read<ChatCubit>().state.sending) return;
     if (_listening) _stopListening();
+    // "Wake me at 6:30": the phone's own clock opens with it filled in (alarm.dart).
+    final alarm = alarmAsked(t);
+    if (alarm != null) {
+      _input.clear();
+      final when = alarmText(alarm.hour, alarm.minute);
+      openAlarm(alarm.hour, alarm.minute).then((ok) {
+        if (mounted) showAllyToast(context, ok ? 'Your clock is open with $when filled in. Save it there.' : "Couldn't open your clock. Set $when there yourself.");
+      });
+      return;
+    }
     _markStarted();
     context.read<ChatCubit>().send(t);
     _input.clear();
@@ -334,6 +348,13 @@ class _TalkScreenState extends State<TalkScreen> {
   Widget _composer(AllyColors c, ChatState s) => Padding(
         padding: const EdgeInsets.fromLTRB(Sp.side, Sp.x2, Sp.x3, Sp.x3),
         child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          // Give Ally something longer: a document, a PDF or a photo (to check before saving).
+          IconButton(
+            tooltip: 'Give a document, PDF or photo',
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => GiveScreen(repo: getIt<LifeRepository>()))),
+            icon: Icon(Icons.attach_file_rounded, color: c.muted),
+            style: IconButton.styleFrom(minimumSize: const Size(44, 48)),
+          ),
           Expanded(
             child: TextField(
               controller: _input,

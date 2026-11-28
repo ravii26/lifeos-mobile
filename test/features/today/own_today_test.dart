@@ -50,7 +50,7 @@ void main() {
   testWidgets('shows today\'s own things; Done keeps it, with Undo', (t) async {
     final repo = _Repo([_plan]);
     await _show(t, repo);
-    expect(find.text('FROM WHAT YOU GAVE ALLY'), findsOneWidget);
+    expect(find.text('YOUR PLANS TODAY'), findsOneWidget);
     expect(find.text('20:00 · Physics'), findsOneWidget);
     await t.tap(find.text('Done'));
     await t.pump();
@@ -65,10 +65,10 @@ void main() {
 
   testWidgets('nothing of theirs, or an older server: nothing shows', (t) async {
     await _show(t, _Repo([]));
-    expect(find.text('FROM WHAT YOU GAVE ALLY'), findsNothing);
+    expect(find.text('YOUR PLANS TODAY'), findsNothing);
     await t.pumpWidget(const SizedBox());
     await _show(t, _Repo([_plan], fail: true));
-    expect(find.text('FROM WHAT YOU GAVE ALLY'), findsNothing);
+    expect(find.text('YOUR PLANS TODAY'), findsNothing);
   });
 
   testWidgets('fits a small phone at large text', (t) async {

@@ -19,10 +19,14 @@ import '../api/api_client.dart' show QueuedOfflineException;
 import '../api/api_exception.dart';
 import '../di/service_locator.dart';
 import 'moment_backoff.dart';
+import 'moment_tuning.dart';
 
 /// "Start 2 min" on the free-time message: what to start, for Today to open.
 /// Holds the message's payload ({s, id, t, m, c, top, min, sm, a}) until used.
 final freeStartRequest = ValueNotifier<Map<String, dynamic>?>(null);
+
+/// Sets kept from the lock-screen card while the app is open, for the doing-it screen.
+final sessionSets = ValueNotifier<int>(0);
 
 /// Local notifications: daily habit reminders, and the guide's nightly nudge
 /// ("tonight, one thing") which can be answered from the notification itself.
@@ -47,6 +51,9 @@ class NotificationService {
   static const morningId = 9001;
   static const prepId = 9002;
   static const testId = 9003;
+
+  /// The card while something they started is running (plan L5, the general session card).
+  static const sessionId = 9004;
 
   /// What Ally says on its own (ADR 0027): briefing, slot nudges, wrap-up,
   /// Sunday review. 9100-9119, rescheduled whole from the server's agenda.
@@ -484,14 +491,35 @@ class NotificationService {
     // Backing off (moment_backoff.dart): what wasn't answered counts as ignored.
     final backoff = await MomentBackoff.load();
     backoff.settle(now);
+    // Small comparisons (moment_tuning.dart): keep a version once each has had its chance.
+    final kept = await MomentTuning.kept();
+    for (final c in comparisons) {
+      if (kept[c.key] != null) continue;
+      final best = MomentTuning.decide(c, backoff.of(c.kind));
+      if (best != null) kept[c.key] = best;
+    }
+    await MomentTuning.keep(kept);
+    final quiet = await QuietTimes.load();
     var slot = 0;
     for (final raw in (agenda['items'] as List? ?? const [])) {
       if (raw is! Map || slot >= _agendaSlots || !SetupStore.allows(moments, '${raw['kind']}')) continue;
-      final at = DateTime.tryParse('${raw['at']}')?.toLocal();
-      if (at == null || !at.isAfter(now)) continue;
       final kind = '${raw['kind']}';
+      final given = DateTime.tryParse('${raw['at']}')?.toLocal();
+      if (given == null) continue;
+      // The version this week runs, for the message it changes.
+      int? version;
+      for (final c in comparisons) {
+        if (c.kind == kind) version = MomentTuning.versionFor(c, MomentTuning.weekNo(given), kept);
+      }
+      // A free-time message may wait a little (a comparison); none comes inside a quiet time.
+      final at = QuietTimes.shift(kind == 'FREE' && version != null ? given.add(Duration(minutes: version)) : given, quiet);
+      if (!at.isAfter(now)) continue;
       final day = MomentBackoff.dayOf(at);
       var title = '${raw['title']}', body = '${raw['body']}';
+      // The morning message with fewer lines, when that version runs.
+      if (kind == 'MORNING' && version != null) {
+        body = body.split('\n').take(version).join('\n');
+      }
       var stoppedNote = false;
       if (MomentBackoff.unasked.contains(kind)) {
         backoff.unschedule(kind, day, now);
@@ -512,7 +540,7 @@ class NotificationService {
             body = MomentBackoff.stoppedLine(kind);
             stoppedNote = true;
           case MomentPlan.send:
-            backoff.mark(kind, day, MomentOutcome.scheduled, at: at);
+            backoff.mark(kind, day, MomentOutcome.scheduled, at: at, version: version);
         }
       }
       final actions = <AndroidNotificationAction>[
@@ -526,7 +554,10 @@ class NotificationService {
             const AndroidNotificationAction('AG_MOVE', 'Move to tomorrow')
           // Free time asks the energy first; the answer brings one thing (GET /now/free-pick).
           else if (a is Map && const {'LOW', 'OKAY', 'GOOD'}.contains(a['id']))
-            AndroidNotificationAction('AG_E_${a['id']}', '${a['label'] ?? a['id']}'),
+            AndroidNotificationAction('AG_E_${a['id']}', '${a['label'] ?? a['id']}')
+          // On a work day: "Still at work", tried once more later.
+          else if (a is Map && a['id'] == 'BUSY')
+            const AndroidNotificationAction('AG_BUSY', 'Still at work'),
         // Done / Later / Smaller on a nudge for something planned (ALLY.md 5.2 #23).
         if (!stoppedNote && raw['sourceId'] != null && const {'TASK', 'HABIT', 'PROJECT'}.contains('${raw['sourceType']}') &&
             (raw['actions'] as List? ?? const []).any((a) => a is Map && a['id'] == 'DONE'))
@@ -581,6 +612,46 @@ class NotificationService {
     }
   }
 
+  /// The card on the lock screen while something they started runs: a quiet
+  /// timer, last time's numbers, and "Same as last time" to keep one more set.
+  /// Only while it runs; it goes when they finish or close (architecture 3.1).
+  Future<void> showSession({required String title, required DateTime since, String? last, String? lastTitle, String? topic, int sets = 0}) async {
+    if (kIsWeb || !await _whenReady()) return;
+    final body = sets > 0
+        ? '$sets kept today${lastTitle == null ? '' : ' · $lastTitle'}'
+        : last != null
+            ? 'Last time, $last'
+            : 'Started. Two minutes counts.';
+    await _plugin.show(
+      sessionId,
+      title,
+      body,
+      NotificationDetails(
+        android: AndroidNotificationDetails('ally_session', 'While you do something',
+            channelDescription: 'A quiet card while something you started is running',
+            color: _tint,
+            importance: Importance.low,
+            priority: Priority.low,
+            ongoing: true,
+            autoCancel: false,
+            onlyAlertOnce: true,
+            showWhen: true,
+            usesChronometer: true,
+            when: since.millisecondsSinceEpoch,
+            actions: [
+              if (lastTitle != null) const AndroidNotificationAction('SS_SAME', 'Same as last time'),
+              const AndroidNotificationAction('SS_OPEN', 'Open', showsUserInterface: true),
+            ]),
+      ),
+      payload: jsonEncode({'k': 'SESSION', 't': title, 'lt': lastTitle, 'l': last, 'top': topic, 'at': since.millisecondsSinceEpoch, 'n': sets}),
+    );
+  }
+
+  Future<void> cancelSession() async {
+    if (kIsWeb || !await _whenReady()) return;
+    await _plugin.cancel(sessionId);
+  }
+
   /// A message Ally sent by itself was answered (a button, or a tap): it was useful
   /// enough not to back off from. A free-time pick counts for the free-time message.
   Future<void> _noteAnswered(String? payload) async {
@@ -618,7 +689,11 @@ class NotificationService {
             actions: rest
                 ? null
                 : [
-                    const AndroidNotificationAction('AG_START', 'Start 2 min', showsUserInterface: true),
+                    // Someone to call: no timer, just "Called" (it notes that you spoke).
+                    if (j['sourceType'] == 'PERSON')
+                      const AndroidNotificationAction('AG_CALLED', 'Called')
+                    else
+                      const AndroidNotificationAction('AG_START', 'Start 2 min', showsUserInterface: true),
                     if (j['more'] == true) const AndroidNotificationAction('AG_NEXT', 'Something else'),
                     const AndroidNotificationAction('AG_REST', 'Rest'),
                   ]),
@@ -649,7 +724,7 @@ class NotificationService {
   /// handler and the background isolate. True when it was one of these.
   Future<bool> handleAllyAction(NotificationResponse r) async {
     final action = r.actionId;
-    if (action == null || !(action.startsWith('AG_') || action.startsWith('FU_') || action.startsWith('CT_'))) return false;
+    if (action == null || !(action.startsWith('AG_') || action.startsWith('FU_') || action.startsWith('CT_') || action.startsWith('SS_'))) return false;
     Map<String, dynamic> p;
     try {
       p = Map<String, dynamic>.from(jsonDecode(r.payload ?? '{}') as Map);
@@ -668,11 +743,61 @@ class NotificationService {
         case 'AG_NEXT':
           await _showPick(r.id ?? agendaBase, '${p['e'] ?? 'OKAY'}', ((p['n'] as num?)?.toInt() ?? 0) + 1, day);
           return true;
+        case 'AG_BUSY':
+          // Once more in 45 minutes, outside any quiet time, without this button: never a third time.
+          final later = QuietTimes.shift(DateTime.now().add(const Duration(minutes: 45)), await QuietTimes.load());
+          await _plugin.cancel(r.id ?? agendaBase);
+          await _schedule(
+            r.id ?? agendaBase,
+            'Free now?',
+            "How's your energy?",
+            later,
+            details: NotificationDetails(
+              android: AndroidNotificationDetails(_agendaChannel.channelId, _agendaChannel.channelName,
+                  channelDescription: _agendaChannel.channelDescription,
+                  color: _tint,
+                  importance: Importance.high,
+                  priority: Priority.high,
+                  actions: const [
+                    AndroidNotificationAction('AG_E_LOW', 'Low'),
+                    AndroidNotificationAction('AG_E_OKAY', 'Okay'),
+                    AndroidNotificationAction('AG_E_GOOD', 'Good'),
+                  ]),
+            ),
+            payload: r.payload,
+          );
+          return true;
         case 'AG_REST':
           await _plugin.show(
               r.id ?? agendaBase,
               'Rest it is',
               'Rest counts too.',
+              NotificationDetails(
+                  android: AndroidNotificationDetails(_agendaChannel.channelId, _agendaChannel.channelName,
+                      channelDescription: _agendaChannel.channelDescription, color: _tint, timeoutAfter: 8000)));
+          return true;
+        case 'SS_SAME':
+          // One more set, just like last time, without opening the phone.
+          final same = '${p['lt'] ?? ''}';
+          if (same.isEmpty) return true;
+          await repo.markPlanDone(same, p['top']?.toString());
+          final n = ((p['n'] as num?)?.toInt() ?? 0) + 1;
+          sessionSets.value = n;
+          await showSession(
+            title: '${p['t']}',
+            since: DateTime.fromMillisecondsSinceEpoch((p['at'] as num?)?.toInt() ?? DateTime.now().millisecondsSinceEpoch),
+            last: p['l']?.toString(),
+            lastTitle: same,
+            topic: p['top']?.toString(),
+            sets: n,
+          );
+          return true;
+        case 'AG_CALLED':
+          if (id != null) await repo.personContacted(id);
+          await _plugin.show(
+              r.id ?? agendaBase,
+              'Nice.',
+              'Noted that you spoke.',
               NotificationDetails(
                   android: AndroidNotificationDetails(_agendaChannel.channelId, _agendaChannel.channelName,
                       channelDescription: _agendaChannel.channelDescription, color: _tint, timeoutAfter: 8000)));

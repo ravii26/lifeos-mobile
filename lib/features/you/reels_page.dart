@@ -64,8 +64,8 @@ class _ReelsPageState extends State<ReelsPage> with WidgetsBindingObserver {
 
   Future<void> _set(bool on) async {
     var lightsOut = '';
-    final profile = await SetupStore.load();
-    final minute = profile?['routine']?['lightsOut'] as int?;
+    final setup = await SetupStore.load();
+    final minute = setup?['lightsOut'] as int?;
     if (minute != null) lightsOut = clockText(minute);
     await ReelsPage.channel.invokeMethod('set', {'enabled': on, 'lightsOut': lightsOut});
     if (on && !_allowed) await ReelsPage.channel.invokeMethod('openAccessibilitySettings');

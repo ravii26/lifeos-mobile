@@ -62,13 +62,13 @@ void main() {
 
     test('keeps only the last few days, and survives a round trip', () {
       final s = MomentState.empty();
-      for (var d = 1; d <= 20; d++) {
+      for (var d = 1; d <= 40; d++) {
         s.mark('FREE', '2026-11-${d.toString().padLeft(2, '0')}', ig);
       }
       s.stopped.add('FREE');
       final back = MomentState.fromJson(s.toJson());
       expect(back.of('FREE').length, MomentBackoff.keep);
-      expect(back.of('FREE').last.day, '2026-11-20');
+      expect(back.of('FREE').last.day, '2026-11-40');
       expect(back.stopped, {'FREE'});
     });
 

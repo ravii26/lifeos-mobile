@@ -10,6 +10,7 @@ import '../talk/voice_input.dart';
 import 'file_picking.dart';
 import 'given_item.dart';
 import 'kept_screen.dart';
+import '../life/try_sheet.dart';
 
 /// "Give Ally something": a few words or a whole document, any subject →
 /// what Ally understood, to check → saved, with Undo. Nothing is saved before
@@ -156,6 +157,8 @@ class _GiveScreenState extends State<GiveScreen> {
 
   Future<void> _edit(BuildContext themed, GivenItem item) async {
     var title = item.title, topic = item.topic, kind = item.kind;
+    var days = [...item.days];
+    String? time = item.time, date = item.date;
     final done = await showAllySheet<String>(
       themed,
       builder: (ctx) => StatefulBuilder(
@@ -187,6 +190,39 @@ class _GiveScreenState extends State<GiveScreen> {
               runSpacing: Sp.x2,
               children: [for (final k in givenKinds.entries) AllyChip(k.value, selected: kind == k.key, onTap: () => set(() => kind = k.key))],
             ),
+            // When: days for a plan, a time for a plan or to-do, a date for anything dated.
+            if (kind == 'PLAN') ...[
+              const SizedBox(height: Sp.x4),
+              Text('ON THESE DAYS', style: AllyType.eyebrow(color: ctx.ac.faint)),
+              const SizedBox(height: Sp.x2),
+              Wrap(spacing: Sp.x2, runSpacing: Sp.x2, children: [
+                for (final d in dayNames.entries)
+                  AllyChip(d.value, selected: days.contains(d.key), onTap: () => set(() => days.contains(d.key) ? days.remove(d.key) : days.add(d.key))),
+                AllyChip('Every day', selected: days.length == 7, onTap: () => set(() => days = days.length == 7 ? [] : [...dayNames.keys])),
+              ]),
+            ],
+            const SizedBox(height: Sp.x3),
+            Wrap(spacing: Sp.x2, runSpacing: Sp.x2, children: [
+              if (kind == 'PLAN' || kind == 'TODO')
+                AllyChip(time == null ? 'Set a time' : 'At $time', selected: time != null, onTap: () async {
+                  final now = time == null ? const TimeOfDay(hour: 9, minute: 0) : TimeOfDay(hour: int.parse(time!.split(':')[0]), minute: int.parse(time!.split(':')[1]));
+                  final picked = await showTimePicker(context: ctx, initialTime: now);
+                  if (picked != null) set(() => time = '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}');
+                }),
+              if (time != null && (kind == 'PLAN' || kind == 'TODO')) AllyChip('No time', onTap: () => set(() => time = null)),
+              if (kind != 'LOOKUP')
+                AllyChip(date == null ? (kind == 'HAPPENED' ? 'Set the day' : 'Set a date') : 'On ${_shortDate(date!)}', selected: date != null, onTap: () async {
+                  final today = DateTime.now();
+                  final picked = await showDatePicker(
+                    context: ctx,
+                    initialDate: DateTime.tryParse(date ?? '') ?? today,
+                    firstDate: today.subtract(const Duration(days: 365 * 3)),
+                    lastDate: today.add(const Duration(days: 365 * 3)),
+                  );
+                  if (picked != null) set(() => date = '${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}');
+                }),
+              if (date != null && kind != 'LOOKUP') AllyChip('No date', onTap: () => set(() => date = null)),
+            ]),
             const SizedBox(height: Sp.x4),
             AllyButton('Done', wide: true, onPressed: title.trim().isEmpty ? null : () => Navigator.of(ctx).pop('done')),
             AllyButton('Leave this out', kind: AllyButtonKind.ghost, wide: true, onPressed: () => Navigator.of(ctx).pop('remove')),
@@ -204,8 +240,18 @@ class _GiveScreenState extends State<GiveScreen> {
       item
         ..title = title.trim()
         ..topic = topic.trim().isEmpty ? 'Other' : topic.trim()
-        ..kind = kind;
+        ..kind = kind
+        // What a kind can't have is dropped (the server checks the same).
+        ..days = kind == 'PLAN' ? days : []
+        ..time = kind == 'PLAN' || kind == 'TODO' ? time : null
+        ..date = kind == 'LOOKUP' ? null : date;
     });
+  }
+
+  static String _shortDate(String key) {
+    final d = DateTime.tryParse(key);
+    const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return d == null ? key : '${d.day} ${m[d.month - 1]}';
   }
 
   @override
@@ -273,6 +319,9 @@ class _GiveScreenState extends State<GiveScreen> {
           AllyButton('Picture from phone', kind: AllyButtonKind.secondary, icon: Icons.image_outlined, onPressed: () => _attach(() => widget.files.photo(camera: false))),
           AllyButton('PDF', kind: AllyButtonKind.secondary, icon: Icons.picture_as_pdf_outlined, onPressed: () => _attach(widget.files.pdf)),
           AllyButton(_listening ? 'Stop' : 'Speak instead', kind: AllyButtonKind.secondary, icon: _listening ? Icons.stop_rounded : Icons.mic_rounded, onPressed: _listening ? _stopListening : _listen),
+          // The action converter: something they read or learned → small things to try.
+          if (_text.text.trim().length >= 8)
+            AllyButton('Something to try from this', kind: AllyButtonKind.ghost, icon: Icons.lightbulb_outline_rounded, onPressed: () => openTrySheet(themed, widget.repo, text: _text.text.trim())),
           AllyButton('What Ally keeps', kind: AllyButtonKind.ghost, onPressed: () => Navigator.of(themed).push(MaterialPageRoute<void>(builder: (_) => KeptScreen(repo: widget.repo)))),
         ],
       ),

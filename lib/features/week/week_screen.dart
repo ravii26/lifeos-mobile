@@ -10,7 +10,6 @@ import '../../design/type.dart';
 import '../places/now_cubit.dart' show placesRefresh;
 import '../routines/new_routine_screen.dart';
 import '../routines/routine_page.dart';
-import 'review_rules.dart';
 import 'review_screen.dart';
 import 'week_data.dart';
 
@@ -131,7 +130,6 @@ class _WeekScreenState extends State<WeekScreen> {
   List<Widget> _content(AllyColors c, WeekData d) {
     final day = _day ?? d.todayIndex;
     final active = d.areas.where((a) => a.mode != 'REST').toList();
-    final due = active.isNotEmpty && reviewIsDue((widget.clock ?? DateTime.now)());
     return [
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -142,20 +140,6 @@ class _WeekScreenState extends State<WeekScreen> {
         ],
       ),
       if (d.story.isNotEmpty) _story(c, d.story),
-      if (due)
-        AllyCard(
-          strong: true,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('WEEKLY REVIEW · ABOUT 10 MIN', style: AllyType.eyebrow(color: c.faint)),
-              const SizedBox(height: Sp.x1),
-              Text('What moved, and what next week is for', style: AllyType.h2(color: c.ink)),
-              const SizedBox(height: Sp.x3),
-              AllyButton('Start the review', onPressed: _review),
-            ],
-          ),
-        ),
       AllyCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -170,7 +154,8 @@ class _WeekScreenState extends State<WeekScreen> {
       _routines(c, d),
       if (active.isNotEmpty) _timePerArea(c, d, active),
       if (d.lookBack != null) _lookBack(c, d.lookBack!),
-      if (!due && active.isNotEmpty) AllyButton('Review the week', kind: AllyButtonKind.ghost, onPressed: _review),
+      // Never pushed (plan A5 #1: nothing to review); there when they want it.
+      if (active.isNotEmpty) AllyButton('Review the week', kind: AllyButtonKind.ghost, onPressed: _review),
     ];
   }
 

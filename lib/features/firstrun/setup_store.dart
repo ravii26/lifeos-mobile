@@ -3,13 +3,10 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../data/models/json.dart';
-import '../../engine/ally_engine.dart' show Profile;
-import '../../engine/setup_profile.dart';
 import 'first_run_data.dart';
 
-/// What setup told Ally, kept on this phone. The rules read it as a [Profile]
-/// built by [profileFromSetup]; the answers are stored, not the profile, so
-/// the profile's shape can change without losing them.
+/// What setup told Ally, kept on this phone: areas, the usual day and which
+/// messages Ally may send. Plain answers, nothing about any one subject.
 class SetupStore {
   /// Wiped on sign-out (LocalData).
   static const key = 'ally_setup_v1';
@@ -73,31 +70,15 @@ class SetupStore {
   /// May a message of this kind be scheduled?
   static bool allows(Map<String, bool> moments, String kind) => moments[_switchFor[kind]] != false;
 
-  /// The profile, or null when setup has not been done on this phone.
-  static Future<Profile?> load() async {
+  /// What setup was told, or null when setup has not been done on this phone.
+  /// Plain answers only; the rules that use them live on the server, for any subject.
+  static Future<Json?> load() async {
     try {
       final raw = (await SharedPreferences.getInstance()).getString(key);
-      return raw == null ? null : profileOf(jsonDecode(raw) as Json);
+      return raw == null ? null : jsonDecode(raw) as Json;
     } catch (_) {
       return null;
     }
   }
 
-  static Profile profileOf(Json j) {
-    final on = (j['moments'] as Map?) ?? const {};
-    return profileFromSetup(
-      areas: [
-        for (final a in (j['areas'] as List).cast<Map>()) (name: a['name'] as String, mode: a['mode'] as String, first: a['first'] as String),
-      ],
-      workDays: (j['workDays'] as List).cast<String>(),
-      workFrom: j['workFrom'] as int?,
-      workTo: j['workTo'] as int?,
-      wake: j['wake'] as int?,
-      lightsOut: j['lightsOut'] as int?,
-      freeTime: on['freeTime'] != false,
-      reelsPause: on['reelsPause'] != false,
-      morningCard: on['morningCard'] != false,
-      due: on['due'] != false,
-    );
-  }
 }

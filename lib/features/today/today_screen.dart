@@ -23,10 +23,12 @@ import '../session/focus_session_screen.dart';
 import '../dump/dump_screen.dart' show openDump;
 import 'anytime_today.dart';
 import '../you/decide_screen.dart';
+import '../you/private_page.dart';
 import 'day_sheets.dart';
 import 'day_shape.dart';
 import 'today_sheets.dart';
 import 'own_today_card.dart';
+import '../life/life_today_card.dart';
 import 'rules_today_card.dart';
 
 /// Today: the day as a dial, the free time in it, one thing to do, and the
@@ -182,7 +184,9 @@ class _TodayScreenState extends State<TodayScreen> {
     }
     if (!mounted) return null;
     return Navigator.of(context).push<DoneChoice>(MaterialPageRoute(
-      builder: (_) => CompletionScreen(title: _shown(o), minutes: minutes, area: move, nextLine: _nextFreeLine(), canUndo: canUndo),
+      builder: (_) => CompletionScreen(
+          title: _shown(o), minutes: minutes, area: move, nextLine: _nextFreeLine(), canUndo: canUndo,
+          keepWin: () => _repo.keepWin(_shown(o), topic: o.areaName)),
     ));
   }
 
@@ -387,6 +391,8 @@ class _TodayScreenState extends State<TodayScreen> {
         talkRequest.value++;
       case FeelingAction.decide:
         await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DecideScreen(repo: _repo)));
+      case FeelingAction.write:
+        await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PrivatePage()));
       case FeelingAction.rest:
         break;
     }
@@ -545,6 +551,7 @@ class _TodayScreenState extends State<TodayScreen> {
                 ]),
                 RulesTodayCard(repo: _repo, clock: widget.clock),
                 OwnTodayCard(repo: _repo),
+                LifeTodayCard(repo: _repo),
                 _list(themed, c, open),
                 if (!s.extras.isEmpty) AnytimeToday(extras: s.extras, busy: s.busy, cubit: cubit),
                 if (s.prep.isNotEmpty) _prep(c, s),

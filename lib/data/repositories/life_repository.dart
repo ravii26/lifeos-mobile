@@ -1761,6 +1761,41 @@ class LifeRepository {
   Future<String?> keepStopped(String about, String note, {String? topic}) async =>
       ((await _api.post('/entries/stopped', body: {'about': about, 'note': note, 'topic': topic})) as Json?)?['activityId'] as String?;
 
+  // ---- Your life on one page (GET /life) ----
+
+  /// Vision, areas, trying, rules, ideas, wins, and what to ask once.
+  Future<Json> life() async => (await _api.get('/life')) as Json;
+
+  String? _undo(Object? r) => r is Json ? r['activityId'] as String? : null;
+
+  Future<String?> setVision(String text) async => _undo(await _api.put('/life/vision', body: {'text': text}));
+
+  /// Up to three small things to try from what they give. Nothing saved.
+  Future<Json> proposeTries(String text) async => (await _api.post('/life/try/propose', body: {'text': text})) as Json;
+
+  Future<String?> startTry(String title, {String? from, String? topic}) async =>
+      _undo(await _api.post('/life/try', body: {'title': title, 'from': from, 'topic': topic}));
+
+  /// [choice] KEEP | CHANGE | DROP. Returns {message, activityId}.
+  Future<Json> decideTry(String id, String choice, {String? title}) async =>
+      (await _api.post('/life/try/$id/decide', body: {'choice': choice, 'title': title})) as Json;
+
+  Future<String?> keepRule(String title, {String? topic}) async => _undo(await _api.post('/life/rule', body: {'title': title, 'topic': topic}));
+
+  Future<Json> parkIdea(String title, {String? topic}) async => (await _api.post('/life/idea', body: {'title': title, 'topic': topic})) as Json;
+
+  /// [action] LATER | STEP | LET_GO.
+  Future<Json> ideaAction(String id, String action) async => (await _api.post('/life/idea/$id', body: {'action': action})) as Json;
+
+  Future<String?> keepWin(String title, {String? topic}) async => _undo(await _api.post('/life/win', body: {'title': title, 'topic': topic}));
+
+  /// [choice] KEEP | REST | LET_GO.
+  Future<Json> stillWant(String goalId, String choice) async => (await _api.post('/life/still-want/$goalId', body: {'choice': choice})) as Json;
+
+  Future<Json> fadeHabit(String habitId) async => (await _api.post('/life/fade/$habitId')) as Json;
+
+  Future<Json> lighterWeek() async => (await _api.post('/life/lighter')) as Json;
+
   /// The free-time message after "Low / Okay / Good": one thing that fits, or rest.
   /// [index] walks "Something else".
   Future<Json> freePick(String energy, {int index = 0}) async =>

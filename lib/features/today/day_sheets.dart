@@ -6,7 +6,7 @@ import '../../design/tokens.dart';
 import '../../design/type.dart';
 
 /// What a feeling leads to. The sheet pops with one of these, or null.
-enum FeelingAction { easyDay, startTwoMinutes, freeTime, talk, decide, rest }
+enum FeelingAction { easyDay, startTwoMinutes, freeTime, talk, decide, rest, write }
 
 /// One feeling: a kind line, one small thing to do, and a way forward.
 /// All written here, so it works offline and without AI.
@@ -79,6 +79,9 @@ class _FeelingSheetState extends State<FeelingSheet> {
                 if (f.breathe) ...[const SizedBox(height: Sp.x4), const _Breathe()],
                 const SizedBox(height: Sp.x4),
                 if (f.action != null) AllyButton(f.actionLabel!, wide: true, onPressed: () => Navigator.of(context).pop(f.action)),
+                // Low or anxious: writing it out, kept only on the phone (F22, EM11).
+                if (f.key == 'low' || f.key == 'anxious')
+                  AllyButton('Write it out, privately', kind: AllyButtonKind.secondary, wide: true, onPressed: () => Navigator.of(context).pop(FeelingAction.write)),
                 AllyButton('Just rest for now', kind: AllyButtonKind.ghost, wide: true, onPressed: () => Navigator.of(context).pop(FeelingAction.rest)),
                 if (f.helpline) ...[
                   const SizedBox(height: Sp.x3),

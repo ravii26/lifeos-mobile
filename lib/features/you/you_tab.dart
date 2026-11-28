@@ -29,7 +29,10 @@ import 'appearance_page.dart';
 import 'decide_screen.dart';
 import 'history_page.dart';
 import 'memories_page.dart';
+import '../life/life_page.dart';
+import 'day_learning_page.dart';
 import 'moments_page.dart';
+import 'private_page.dart';
 import 'reels_page.dart';
 import 'reminders_page.dart';
 import 'search_page.dart';
@@ -149,6 +152,7 @@ class _YouTabState extends State<YouTab> {
           'TASK' => _openTask(hit.id),
           'NOTE' => _push(LibraryPage(repo: _repo)),
           'SAVE' => _push(LibraryPage(repo: _repo, start: LibrarySection.saved)),
+          'ENTRY' => _push(KeptScreen(repo: _repo)),
           _ => null,
         },
       ));
@@ -211,6 +215,8 @@ class _YouTabState extends State<YouTab> {
   Widget _page(BuildContext themed) {
     final c = themed.ac;
     final things = [
+      _Entry(Icons.view_agenda_outlined, 'Your life', 'Your picture, trying, ideas, rules, wins', () => _push(LifePage(repo: _repo))),
+      _Entry(Icons.lock_outline_rounded, 'Private', 'Writing and recordings, only on this phone', () => _push(const PrivatePage())),
       _Entry(Icons.post_add_rounded, 'Give Ally something', 'Words or a document, about anything', () => _push(GiveScreen(repo: _repo))),
       _Entry(Icons.inventory_2_outlined, 'What Ally keeps', 'What you gave it, by part of life', () => _push(KeptScreen(repo: _repo))),
       _Entry(Icons.menu_book_outlined, 'Library', 'Notes, people, saved links', () => _push(LibraryPage(repo: _repo))),
@@ -226,6 +232,7 @@ class _YouTabState extends State<YouTab> {
       _Entry(Icons.campaign_outlined, 'How much Ally speaks up', 'Normal, quieter or silent', () => _speakUp(themed)),
       _Entry(Icons.tune_rounded, 'How Ally works for you', 'What it helps with most, and how it talks', () => _push(AllyWorksPage(repo: _repo))),
       _Entry(Icons.schedule_rounded, 'Your normal day', 'Work hours, sleep, free time', () => _push(const YourWeekPage())),
+      _Entry(Icons.bedtime_outlined, 'Your day, learned', 'Real sleep and wake times; bedtime a little earlier', () => _push(DayLearningPage(repo: _repo))),
     ];
     final account = [
       _Entry(Icons.contrast_rounded, 'Appearance', 'Theme, larger text, reduce motion', () => _push(const AppearancePage())),

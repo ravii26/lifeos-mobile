@@ -11,6 +11,7 @@ import '../../design/type.dart';
 import '../chat/starters.dart' show talkRequest;
 import '../places/now_cubit.dart' show placesRefresh;
 import '../today/day_shape.dart' show duration;
+import '../life/life_page.dart';
 import 'area_page.dart';
 import 'areas_overview.dart';
 import 'to_sort_card.dart';
@@ -170,6 +171,9 @@ class _AreasHomeScreenState extends State<AreasHomeScreen> {
       Text('THIS WEEK', style: AllyType.eyebrow(color: c.faint)),
       const SizedBox(height: Sp.x1),
       Text('Your areas', style: AllyType.h1(color: c.ink)),
+      // Everything on one page: your picture, what you're trying, ideas, wins.
+      AllyButton('See your whole life', kind: AllyButtonKind.ghost, icon: Icons.view_agenda_outlined,
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => LifePage(repo: _repo)))),
     ]);
     if (data.areas.isEmpty) {
       return [
