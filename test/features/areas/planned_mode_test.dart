@@ -84,12 +84,23 @@ Future<void> _tap(WidgetTester t, Finder f) async {
   await t.pump(const Duration(milliseconds: 700));
 }
 
+/// Mode, weekly time and "Track a number" sit behind this.
+Future<void> _settingsOpen(WidgetTester t) async {
+  final f = find.text('Settings for this area');
+  await t.scrollUntilVisible(f, 200, scrollable: find.byType(Scrollable).first);
+  await t.ensureVisible(f);
+  await t.pump(const Duration(milliseconds: 400));
+  await t.tap(f);
+  await t.pump(const Duration(seconds: 1));
+}
+
 void main() {
   GoogleFonts.config.allowRuntimeFetching = false;
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   testWidgets('plan a change: the current mode is not offered, and a day is needed', (t) async {
     final repo = await _open(t, _Repo());
+    await _settingsOpen(t);
     await _tap(t, find.text('Plan a change for later'));
     expect(find.text('Plan a change'), findsOneWidget);
     // Push is the current mode, so the choices are the other three.
@@ -108,6 +119,7 @@ void main() {
 
   testWidgets('a planned change can be cancelled, and the cancel undone', (t) async {
     final repo = await _open(t, _Repo()..planned = {'mode': 'MAINTAIN', 'on': '2026-12-01'});
+    await _settingsOpen(t);
     expect(find.text('Becomes Maintain on 1 Dec'), findsOneWidget);
     await _tap(t, find.text('Cancel'));
     expect(repo.calls.last, 'clear');
@@ -141,6 +153,7 @@ void main() {
 
   testWidgets('the sheet fits a small phone at large text', (t) async {
     await _open(t, _Repo(), size: const Size(320, 640), textScale: 1.5);
+    await _settingsOpen(t);
     await _tap(t, find.text('Plan a change for later'));
     await t.drag(find.byType(SingleChildScrollView).last, const Offset(0, -600));
     await t.pump(const Duration(milliseconds: 400));

@@ -14,27 +14,23 @@ import '../../design/components.dart';
 import '../../design/tokens.dart';
 import '../../design/type.dart';
 import '../auth/bloc/auth_bloc.dart';
-import '../guide/guide_style.dart' show G;
 import '../more/reminders_check_screen.dart';
 import '../shell/life_cubit.dart';
 import '../tasks/task_detail_screen.dart';
-import '../design_preview/design_preview_screen.dart';
 import '../firstrun/save_account.dart';
 import '../library/library_page.dart';
 import '../areas/area_page.dart';
 import '../areas/areas_overview.dart';
 import 'account_page.dart';
-import 'ally_works_page.dart';
 import 'appearance_page.dart';
-import 'decide_screen.dart';
 import 'history_page.dart';
 import 'memories_page.dart';
-import '../life/life_page.dart';
+import 'private_page.dart';
 import 'day_learning_page.dart';
 import 'moments_page.dart';
+import 'you_top.dart';
+import '../../design/scene.dart';
 import 'app_lock_page.dart';
-import 'food_page.dart';
-import 'private_page.dart';
 import 'reels_page.dart';
 import 'reminders_page.dart';
 import 'search_page.dart';
@@ -70,17 +66,10 @@ class YouTab extends StatefulWidget {
 class _YouTabState extends State<YouTab> {
   late final LifeRepository _repo = widget.repo ?? getIt<LifeRepository>();
 
-  /// Opens an earlier-look page with what it reads from above.
-  void _push(Widget page, {String? title}) {
+  /// Opens a page with what it reads from above.
+  void _push(Widget page) {
     final life = context.read<LifeCubit?>();
-    Widget body = title == null
-        ? page
-        : Scaffold(
-            backgroundColor: G.bg,
-            appBar: AppBar(backgroundColor: G.bg, surfaceTintColor: G.bg, foregroundColor: G.ink, elevation: 0, title: Text(title)),
-            body: page,
-          );
-    if (life != null) body = BlocProvider.value(value: life, child: body);
+    final body = life == null ? page : BlocProvider.value(value: life, child: page);
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => body));
   }
 
@@ -217,10 +206,8 @@ class _YouTabState extends State<YouTab> {
   Widget _page(BuildContext themed) {
     final c = themed.ac;
     final things = [
-      _Entry(Icons.view_agenda_outlined, 'Your life', 'Your picture, trying, ideas, rules, wins', () => _push(LifePage(repo: _repo))),
-      _Entry(Icons.restaurant_outlined, 'Food log', 'Off unless you want it; a rough protein count', () => _push(FoodPage(repo: _repo))),
-      _Entry(Icons.lock_outline_rounded, 'Private', 'Writing and recordings, only on this phone', () => _push(const PrivatePage())),
       _Entry(Icons.fingerprint_rounded, 'App lock', 'Ask for your phone’s lock when Ally opens', () => _push(const AppLockPage())),
+      _Entry(Icons.lock_outline_rounded, 'Private', 'Writing and recordings, only on this phone', () => _push(const PrivatePage())),
       _Entry(Icons.post_add_rounded, 'Give Ally something', 'Words or a document, about anything', () => _push(GiveScreen(repo: _repo))),
       _Entry(Icons.inventory_2_outlined, 'What Ally keeps', 'What you gave it, by part of life', () => _push(KeptScreen(repo: _repo))),
       _Entry(Icons.menu_book_outlined, 'Library', 'Notes, people, saved links', () => _push(LibraryPage(repo: _repo))),
@@ -228,15 +215,10 @@ class _YouTabState extends State<YouTab> {
           () => _push(RemindersPage(repo: _repo, onCheckDelivery: () => _push(const RemindersCheckScreen())))),
     ];
     final ally = [
-      _Entry(Icons.auto_awesome_outlined, 'What Ally remembers', 'In your own words; private, still true, or forget', () => _push(MemoriesPage(repo: _repo))),
       _Entry(Icons.history_rounded, 'History', 'Everything Ally did, with Undo', () => _push(HistoryPage(repo: _repo))),
-      _Entry(Icons.call_split_rounded, 'Help me decide', 'Two options, a suggestion, a check-in', () => _push(DecideScreen(repo: _repo))),
       if (reelsPauseOffered) _Entry(Icons.pause_circle_outline_rounded, 'Pause before Reels', 'A breath before Reels and Shorts', () => _push(const ReelsPage())),
-      _Entry(Icons.notifications_none_rounded, 'When Ally speaks up', 'Morning, free time, things you asked for', () => _push(const MomentsPage())),
       _Entry(Icons.campaign_outlined, 'How much Ally speaks up', 'Normal, quieter or silent', () => _speakUp(themed)),
-      _Entry(Icons.tune_rounded, 'How Ally works for you', 'What it helps with most, and how it talks', () => _push(AllyWorksPage(repo: _repo))),
       _Entry(Icons.schedule_rounded, 'Your normal day', 'Work hours, sleep, free time', () => _push(const YourWeekPage())),
-      _Entry(Icons.bedtime_outlined, 'Your day, learned', 'Real sleep and wake times; bedtime a little earlier', () => _push(DayLearningPage(repo: _repo))),
     ];
     final account = [
       _Entry(Icons.contrast_rounded, 'Appearance', 'Theme, larger text, reduce motion', () => _push(const AppearancePage())),
@@ -249,7 +231,6 @@ class _YouTabState extends State<YouTab> {
             Navigator.of(context).popUntil((r) => r.isFirst);
             auth?.add(const AuthLogoutRequested());
           },
-          onDesignPreview: () => _push(const DesignPreviewScreen()),
         ));
       }),
     ];
@@ -258,14 +239,15 @@ class _YouTabState extends State<YouTab> {
       child: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(Sp.side, Sp.x4, Sp.side, Sp.x6),
+          padding: const EdgeInsets.fromLTRB(Sp.side, Sp.x2, Sp.side, Sp.x6),
           children: [
             Stagger(children: [
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(widget.user.guest ? 'Not saved yet' : widget.user.email, maxLines: 1, overflow: TextOverflow.ellipsis, style: AllyType.eyebrow(color: c.faint)),
-                const SizedBox(height: Sp.x1),
-                Text(widget.user.name.trim().isEmpty ? 'You' : widget.user.name, style: AllyType.h1(color: c.ink)),
-              ]),
+              // The frozen design's You: who, when Ally comes, the day's shape, three rows, then the rest.
+              AllyPageHeader(
+                title: 'You',
+                sub: [if (widget.user.name.trim().isNotEmpty) widget.user.name.trim(), widget.user.guest ? 'Not saved yet' : widget.user.email].join(' · '),
+                scene: SceneKind.quiet,
+              ),
               if (widget.user.guest)
                 AllyCard(
                   strong: true,
@@ -277,6 +259,29 @@ class _YouTabState extends State<YouTab> {
                     AllyButton('Save my account', onPressed: _saveAccount),
                   ]),
                 ),
+              YouTop(
+                repo: _repo,
+                onMoments: () => _push(const MomentsPage()),
+                onDayShape: () => _push(DayLearningPage(repo: _repo)),
+              ),
+              _group(c, 'Ally and you', [
+                _Entry(Icons.auto_awesome_outlined, 'What Ally knows', 'Everything it remembers, with where it came from', () => _push(MemoriesPage(repo: _repo))),
+                account[1],
+                account[0],
+              ]),
+              AllyButton('Everything else', kind: AllyButtonKind.ghost, icon: Icons.more_horiz_rounded, onPressed: () => _more(things, ally)),
+              AllyButton('Sign out', kind: AllyButtonKind.ghost, onPressed: () => _signOut(themed)),
+            ]),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Everything else: search, what is kept, and how Ally behaves.
+  void _more(List<_Entry> things, List<_Entry> ally) => _push(YouPage(
+        title: 'Everything else',
+        children: (themed, c) => [
               Pressable(
                 onTap: _search,
                 semanticLabel: 'Search',
@@ -291,20 +296,16 @@ class _YouTabState extends State<YouTab> {
                   ]),
                 ),
               ),
-              _group(c, 'Your things', things),
-              _group(c, 'Ally', ally),
-              _group(c, 'Account', account),
-              AllyButton('Sign out', kind: AllyButtonKind.ghost, onPressed: () => _signOut(themed)),
-            ]),
-          ],
-        ),
-      ),
-    );
-  }
+          _group(c, 'Your things', things),
+          _group(c, 'How Ally behaves', ally),
+        ],
+      ));
 
-  Widget _group(AllyColors c, String title, List<_Entry> rows) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(title, style: AllyType.eyebrow(color: c.faint)),
-        const SizedBox(height: Sp.x2),
+  Widget _group(AllyColors c, String? title, List<_Entry> rows) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (title != null) ...[
+          Text(title, style: AllyType.eyebrow(color: c.faint)),
+          const SizedBox(height: Sp.x2),
+        ],
         AllyCard(
           padding: const EdgeInsets.symmetric(horizontal: Sp.x3, vertical: Sp.x1),
           child: Column(children: [

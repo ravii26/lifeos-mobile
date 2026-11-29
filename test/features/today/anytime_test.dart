@@ -143,20 +143,23 @@ void main() {
     expect(repo.calls, contains('watched:s1'));
   });
 
-  testWidgets('nothing anytime: no section; the brain dump is always reachable', (t) async {
+  testWidgets('nothing anytime: no section; other ways to change the day are one tap away', (t) async {
     await _open(t, _Repo()..withExtras = false);
     expect(find.text('Anytime today'), findsNothing);
-    await _show(t, find.text('My head is full'));
-    expect(find.text('My head is full'), findsOneWidget);
+    await _show(t, find.text('Change my day'));
+    await t.tap(find.text('Change my day'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 700));
+    expect(find.text("I've got time"), findsOneWidget);
+    expect(find.text('My head is full'), findsNothing);
   });
 
-  testWidgets('an empty list offers to tell Ally or say everything', (t) async {
+  testWidgets('an empty list offers to tell Ally', (t) async {
     await _open(t, _Repo()
       ..withExtras = false
       ..empty = true);
     expect(find.text('Nothing on your list yet'), findsOneWidget);
     expect(find.text('Tell Ally'), findsOneWidget);
-    expect(find.text('Say everything on your mind'), findsOneWidget);
   });
 
   testWidgets('fits a small phone at large text', (t) async {

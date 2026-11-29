@@ -93,6 +93,7 @@ void main() {
 
   testWidgets('feeling low: a kind line, the helpline, and an easy day', (t) async {
     final repo = await _open(t, _Repo());
+    await _tap(t, find.text('Change my day'));
     await _tap(t, find.text("I'm feeling…"));
     await _tap(t, find.text('Low'));
     expect(find.text('Low days happen. Nothing needs proving today.'), findsOneWidget);
@@ -105,17 +106,19 @@ void main() {
 
   testWidgets('anxious shows a breath to follow; scrolling has no helpline', (t) async {
     await _open(t, _Repo());
+    await _tap(t, find.text('Change my day'));
     await _tap(t, find.text("I'm feeling…"));
     await _tap(t, find.text('Anxious'));
     expect(find.bySemanticsLabel('Breathe in for four seconds, out for six.'), findsOneWidget);
     await _tap(t, find.text('Scrolling'));
     expect(find.textContaining('Tele-MANAS'), findsNothing);
     await _tap(t, find.text('Just rest for now'));
-    expect(find.text("I'm feeling…"), findsOneWidget);
+    expect(find.text('Change my day'), findsOneWidget);
   });
 
   testWidgets("can't start: two minutes of the next thing", (t) async {
     await _open(t, _Repo());
+    await _tap(t, find.text('Change my day'));
     await _tap(t, find.text("I'm feeling…"));
     await _tap(t, find.text("Can't start"));
     await _tap(t, find.text('Start two minutes'));
@@ -125,6 +128,7 @@ void main() {
 
   testWidgets('a different day: travelling for a few days, shown on Today, back to normal with Undo', (t) async {
     final repo = await _open(t, _Repo());
+    await _tap(t, find.text('Change my day'));
     await _tap(t, find.text('A different day'));
     expect(t.widget<Text>(find.text('Pick what kind of day')).data, isNotNull);
     await _tap(t, find.text('Travelling'));
@@ -141,6 +145,7 @@ void main() {
 
   testWidgets('the feeling sheet fits a small phone at large text', (t) async {
     await _open(t, _Repo(), size: const Size(320, 640), textScale: 1.5);
+    await _tap(t, find.text('Change my day'));
     await _tap(t, find.text("I'm feeling…"));
     await _tap(t, find.text('Low'));
     await t.drag(find.byType(SingleChildScrollView).last, const Offset(0, -800));

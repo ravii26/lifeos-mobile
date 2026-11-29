@@ -22,6 +22,9 @@ final ValueNotifier<int> talkRequest = ValueNotifier<int>(0);
 /// Bumped by the mic on Now's capture bar: Talk opens and starts listening.
 final ValueNotifier<int> talkListenRequest = ValueNotifier<int>(0);
 
+/// Bumped when the morning notification is tapped: Now opens the morning.
+final ValueNotifier<int> morningOpenRequest = ValueNotifier<int>(0);
+
 /// Bumped by "Explore" on Now's "Your life": the shell shows the Life tab.
 final ValueNotifier<int> lifeTabRequest = ValueNotifier<int>(0);
 

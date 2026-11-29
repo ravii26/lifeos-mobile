@@ -80,6 +80,14 @@ Future<void> _open(WidgetTester t, _Repo repo, {Size size = const Size(360, 800)
   await t.pump(const Duration(seconds: 2));
 }
 
+Future<void> _detail(WidgetTester t) async {
+  await t.scrollUntilVisible(find.text('More detail'), 200);
+  await t.ensureVisible(find.text('More detail'));
+  await t.pump(const Duration(milliseconds: 300));
+  await t.tap(find.text('More detail'));
+  await t.pump(const Duration(seconds: 1));
+}
+
 void main() {
   GoogleFonts.config.allowRuntimeFetching = false;
 
@@ -94,13 +102,14 @@ void main() {
     await _open(t, _Repo());
     expect(find.text('16 – 22 Nov'), findsOneWidget);
     expect(find.text('Your week'), findsOneWidget);
-    expect(find.bySemanticsLabel('Thu: 20 min done, 45 min planned'), findsOneWidget);
     expect(find.text('Thu · Today'), findsOneWidget);
     expect(find.text('45 min planned'), findsOneWidget);
     // The week written by Ally, wins only.
     expect(find.text('Your week, in words'), findsOneWidget);
     expect(find.text('Shop: Raj paid 500, and 2 more.'), findsOneWidget);
 
+    await _detail(t);
+    await t.scrollUntilVisible(find.bySemanticsLabel('Thu: 20 min done, 45 min planned'), 200);
     await t.scrollUntilVisible(find.text('Looking back · October'), 300);
     await t.pump(const Duration(seconds: 1));
     expect(find.bySemanticsLabel('Morning walk, 2 of 7 this week'), findsOneWidget);
@@ -113,9 +122,10 @@ void main() {
 
   testWidgets('tapping another day shows that day', (t) async {
     await _open(t, _Repo());
-    await t.tap(find.bySemanticsLabel('Mon: 1h 30 done'));
+    // The day's letter under "What happened" opens that day, as in the frozen design.
+    await t.tap(find.text('M'));
     await t.pump(const Duration(milliseconds: 500));
-    expect(find.text('Mon'), findsNWidgets(2));
+    expect(find.text('Mon'), findsWidgets);
     expect(find.text('1h'), findsOneWidget);
     expect(find.text('30 min'), findsOneWidget);
   });
@@ -124,13 +134,14 @@ void main() {
     final repo = _Repo();
     await _open(t, repo);
     // Sunday has only planned time in this sample; use a fresh sample with nothing.
-    await t.tap(find.bySemanticsLabel('Sun: 0 min done, 45 min planned'));
+    await t.tap(find.text('S').last);
     await t.pump(const Duration(milliseconds: 500));
-    expect(find.text('Sun'), findsNWidgets(2));
+    expect(find.text('Sun'), findsWidgets);
   });
 
   testWidgets('no look back outside the first week of a month', (t) async {
     await _open(t, _Repo()..lookBack = false);
+    await _detail(t);
     await t.scrollUntilVisible(find.text('Time per area'), 300);
     expect(find.textContaining('Looking back'), findsNothing);
   });

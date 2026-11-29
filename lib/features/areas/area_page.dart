@@ -8,12 +8,13 @@ import '../../design/appearance.dart';
 import '../../design/components.dart';
 import '../../design/rings.dart';
 import '../../design/tokens.dart';
+import '../../design/scene.dart';
 import '../../design/type.dart';
 import '../chat/starters.dart' show talkRequest;
 import '../places/now_cubit.dart' show placesRefresh;
 import '../today/day_shape.dart' show duration;
 import 'areas_overview.dart';
-import '../places/done_screen.dart' show DoneChoice;
+import '../session/done_choice.dart';
 import '../session/completion_screen.dart';
 import '../session/focus_session_screen.dart';
 import 'concrete_goal_screen.dart';
@@ -238,6 +239,7 @@ class _AreaPageState extends State<AreaPage> {
   }
 
   bool _autoOpened = false;
+  bool _settings = false;
 
   Widget _page(BuildContext themed) {
     final want = widget.openStepId;
@@ -259,14 +261,22 @@ class _AreaPageState extends State<AreaPage> {
     final resting = _mode == AreaMode.rest;
     return Scaffold(
       backgroundColor: c.bg,
-      appBar: AppBar(actions: [
-        _editIcon(c, 'Edit area', _saving ? null : () => _editArea(themed)),
-        const SizedBox(width: Sp.x2),
-      ]),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(Sp.side, 0, Sp.side, Sp.x6),
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+        padding: const EdgeInsets.fromLTRB(Sp.side, Sp.x2, Sp.side, Sp.x6),
         children: [
           Stagger(children: [
+            AllyPageHeader(
+              title: a.name,
+              sub: [_mode.label == 'Push' ? 'In focus' : _mode.label, if (a.goals.isNotEmpty) a.goals.first].join(' · '),
+              scene: resting ? SceneKind.quiet : SceneKind.dawn,
+              back: true,
+              trailing: _editIcon(c, 'Edit area', _saving ? null : () => _editArea(themed)),
+            ),
+            if (a.goalDetails.any((g) => g.milestones.isNotEmpty))
+              _milestoneBar(c, a.goalDetails.firstWhere((g) => g.milestones.isNotEmpty), a.status, color)
+            else
             Row(children: [
               ProgressRing(
                 value: resting ? 0 : a.value,
@@ -279,8 +289,6 @@ class _AreaPageState extends State<AreaPage> {
               const SizedBox(width: Sp.x4),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(a.name, style: AllyType.h1(color: c.ink)),
-                  const SizedBox(height: Sp.x1),
                   // Where the goal stands first, then time this week against plan.
                   if (a.progressLine != null) Text(a.progressLine!, style: AllyType.body(color: c.ink)),
                   Text(a.status, style: AllyType.body(color: c.muted)),
@@ -288,6 +296,101 @@ class _AreaPageState extends State<AreaPage> {
               ),
             ]),
             if (a.tastes != null || (_mode == AreaMode.explore && a.goals.isEmpty)) _tastesCard(themed, c, a),
+            if (a.numbers.isNotEmpty || (_settings && !resting))
+              _section(c, a.numbers.length > 1 ? 'Tracked numbers' : 'Tracked number', [
+                for (final n in a.numbers) ...[
+                  _numberCard(themed, c, n, color),
+                  const SizedBox(height: Sp.x2),
+                ],
+                if (!resting)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: AllyButton(a.numbers.isEmpty ? 'Track a number' : 'Track another number',
+                        kind: AllyButtonKind.ghost, icon: Icons.show_chart_rounded, onPressed: () => _trackNumber(themed)),
+                  ),
+              ]),
+            _section(c, 'Next steps', [
+              if (a.reworking && a.nextSteps.isNotEmpty && !_reworkHidden) ...[
+                _reworkCard(themed, c, a),
+                const SizedBox(height: Sp.x3),
+              ],
+              if (a.nextSteps.isEmpty)
+                Text(resting ? 'Resting. Nothing is asked here.' : 'Nothing lined up.', style: AllyType.body(color: c.muted))
+              else
+                AllyCard(
+                  padding: const EdgeInsets.fromLTRB(Sp.x4, Sp.x1, Sp.x1, Sp.x1),
+                  child: Column(children: [
+                    for (var i = 0; i < a.nextSteps.length; i++) ...[
+                      if (i > 0) Divider(color: c.line, height: 1),
+                      _stepRow(themed, c, a.nextSteps[i]),
+                    ],
+                  ]),
+                ),
+              if (!resting) ...[
+                const SizedBox(height: Sp.x3),
+                AllyButton('Add a step',
+                    kind: AllyButtonKind.secondary, icon: Icons.add_rounded, wide: true, onPressed: () => _openStep(themed, null)),
+                if (a.nextSteps.isEmpty) ...[
+                  const SizedBox(height: Sp.x2),
+                  AllyButton(
+                    a.goals.isEmpty ? 'Tell Ally what you want here' : 'Ask Ally for the next step',
+                    kind: AllyButtonKind.ghost,
+                    wide: true,
+                    onPressed: () {
+                      Navigator.of(context).popUntil((r) => r.isFirst);
+                      talkRequest.value++;
+                    },
+                  ),
+                ],
+              ],
+            ]),
+            if (a.routines.isNotEmpty || !resting)
+              _section(c, 'Routines', [
+                for (final r in a.routines)
+                  Pressable(
+                    scale: 0.985,
+                    onTap: () => _openRoutine(themed, r.id, color),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: Sp.x2),
+                      child: Row(children: [
+                        Expanded(child: Text(r.title, style: AllyType.body(color: c.ink))),
+                        Text('${r.doneThisWeek}× this week', style: AllyType.num(color: c.faint)),
+                        Icon(Icons.chevron_right_rounded, color: c.faint),
+                      ]),
+                    ),
+                  ),
+                if (!resting)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: AllyButton('Add a routine', kind: AllyButtonKind.ghost, icon: Icons.add_rounded, onPressed: () => _addRoutine(themed)),
+                  ),
+              ]),
+            _section(c, 'Goal', [
+              if (a.goals.isEmpty)
+                Text('No goal here yet.', style: AllyType.body(color: c.muted))
+              else
+                for (final (i, g) in a.goals.indexed) ...[
+                  if (i > 0) const SizedBox(height: Sp.x3),
+                  Row(children: [
+                    Expanded(child: Text(g, style: AllyType.body(color: c.ink, w: FontWeight.w500))),
+                    if (i < a.goalIds.length && a.goalIds[i].isNotEmpty) _editIcon(c, 'Edit goal: $g', () => _editGoal(themed, a.goalIds[i], g)),
+                  ]),
+                  if (i < a.goalDetails.length) ..._milestones(themed, c, a.goalDetails[i], color, resting),
+                ],
+              if (!resting) ...[
+                const SizedBox(height: Sp.x3),
+                AllyButton(a.goals.isEmpty ? 'Make a goal concrete' : 'Add another goal',
+                    kind: a.goals.isEmpty ? AllyButtonKind.main : AllyButtonKind.ghost,
+                    icon: Icons.flag_outlined,
+                    wide: true,
+                    onPressed: () => _concrete(themed)),
+              ],
+            ]),
+            Center(
+              child: AllyButton(_settings ? 'Hide settings' : 'Settings for this area',
+                  kind: AllyButtonKind.ghost, icon: Icons.tune_rounded, onPressed: () => setState(() => _settings = !_settings)),
+            ),
+            if (_settings) ...[
             _section(c, 'Mode', [
               AllySegmented<AreaMode>(
                 options: {for (final m in AreaMode.values) m: m.label},
@@ -333,96 +436,10 @@ class _AreaPageState extends State<AreaPage> {
                       (_weekly ?? 0) >= _max ? null : () => _setWeekly(themed, (_weekly ?? (a.plannedMinutes > 0 ? a.plannedMinutes ~/ _step * _step : 0)) + _step)),
                 ]),
               ]),
-            _section(c, 'Goal', [
-              if (a.goals.isEmpty)
-                Text('No goal here yet.', style: AllyType.body(color: c.muted))
-              else
-                for (final (i, g) in a.goals.indexed) ...[
-                  if (i > 0) const SizedBox(height: Sp.x3),
-                  Row(children: [
-                    Expanded(child: Text(g, style: AllyType.body(color: c.ink, w: FontWeight.w500))),
-                    if (i < a.goalIds.length && a.goalIds[i].isNotEmpty) _editIcon(c, 'Edit goal: $g', () => _editGoal(themed, a.goalIds[i], g)),
-                  ]),
-                  if (i < a.goalDetails.length) ..._milestones(themed, c, a.goalDetails[i], color, resting),
-                ],
-              if (!resting) ...[
-                const SizedBox(height: Sp.x3),
-                AllyButton(a.goals.isEmpty ? 'Make a goal concrete' : 'Add a goal, made concrete',
-                    kind: a.goals.isEmpty ? AllyButtonKind.main : AllyButtonKind.secondary,
-                    icon: Icons.flag_outlined,
-                    wide: true,
-                    onPressed: () => _concrete(themed)),
-              ],
-            ]),
-            _section(c, 'Next steps', [
-              if (a.reworking && a.nextSteps.isNotEmpty && !_reworkHidden) ...[
-                _reworkCard(themed, c, a),
-                const SizedBox(height: Sp.x3),
-              ],
-              if (a.nextSteps.isEmpty)
-                Text(resting ? 'Resting. Nothing is asked here.' : 'Nothing lined up.', style: AllyType.body(color: c.muted))
-              else
-                AllyCard(
-                  padding: const EdgeInsets.fromLTRB(Sp.x4, Sp.x1, Sp.x1, Sp.x1),
-                  child: Column(children: [
-                    for (var i = 0; i < a.nextSteps.length; i++) ...[
-                      if (i > 0) Divider(color: c.line, height: 1),
-                      _stepRow(themed, c, a.nextSteps[i]),
-                    ],
-                  ]),
-                ),
-              if (!resting) ...[
-                const SizedBox(height: Sp.x3),
-                AllyButton('Add a step',
-                    kind: AllyButtonKind.secondary, icon: Icons.add_rounded, wide: true, onPressed: () => _openStep(themed, null)),
-                const SizedBox(height: Sp.x2),
-                AllyButton(
-                  a.goals.isEmpty ? 'Tell Ally what you want here' : 'Ask Ally for the next step',
-                  kind: AllyButtonKind.ghost,
-                  wide: true,
-                  onPressed: () {
-                    Navigator.of(context).popUntil((r) => r.isFirst);
-                    talkRequest.value++;
-                  },
-                ),
-              ],
-            ]),
-            if (a.numbers.isNotEmpty || !resting)
-              _section(c, a.numbers.length > 1 ? 'Tracked numbers' : 'Tracked number', [
-                for (final n in a.numbers) ...[
-                  _numberCard(themed, c, n, color),
-                  const SizedBox(height: Sp.x2),
-                ],
-                if (!resting)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: AllyButton(a.numbers.isEmpty ? 'Track a number' : 'Track another number',
-                        kind: AllyButtonKind.ghost, icon: Icons.show_chart_rounded, onPressed: () => _trackNumber(themed)),
-                  ),
-              ]),
-            if (a.routines.isNotEmpty || !resting)
-              _section(c, 'Routines', [
-                for (final r in a.routines)
-                  Pressable(
-                    scale: 0.985,
-                    onTap: () => _openRoutine(themed, r.id, color),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: Sp.x2),
-                      child: Row(children: [
-                        Expanded(child: Text(r.title, style: AllyType.body(color: c.ink))),
-                        Text('${r.doneThisWeek}× this week', style: AllyType.num(color: c.faint)),
-                        Icon(Icons.chevron_right_rounded, color: c.faint),
-                      ]),
-                    ),
-                  ),
-                if (!resting)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: AllyButton('Add a routine', kind: AllyButtonKind.ghost, icon: Icons.add_rounded, onPressed: () => _addRoutine(themed)),
-                  ),
-              ]),
+            ],
           ]),
         ],
+      ),
       ),
     );
   }
@@ -443,7 +460,8 @@ class _AreaPageState extends State<AreaPage> {
     }
     final current = g.current;
     return [
-      if (g.line != null) ...[
+      // The first goal with milestones is already summed up in the bar above.
+      if (g.line != null && !identical(g, _area.goalDetails.where((x) => x.milestones.isNotEmpty).firstOrNull)) ...[
         const SizedBox(height: Sp.x1),
         Text(g.line!, style: AllyType.small(color: c.muted)),
       ],
@@ -1025,6 +1043,43 @@ class _AreaPageState extends State<AreaPage> {
       // A server from before steps existed answers 404 for all of them.
       showAllyToast(themed, e.isNotFound && step == null ? 'Adding steps needs the latest server. Deploy it, then try again.' : e.message);
     }
+  }
+
+  /// "Milestones, 2 of 6": a bar of segments and the one being worked on.
+  Widget _milestoneBar(AllyColors c, AreaGoal g, String status, Color color) {
+    final current = g.current;
+    final at = current == null ? g.milestones.length : g.milestones.indexWhere((m) => m.id == current.id) + 1;
+    final part = current == null || current.stepsTotal == 0 ? 0.0 : current.stepsDone / current.stepsTotal;
+    return AllyCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(child: Text('Milestones', style: AllyType.h3(color: c.ink))),
+          Text('$at of ${g.milestones.length}', style: AllyType.num(color: c.faint)),
+        ]),
+        const SizedBox(height: Sp.x3),
+        ExcludeSemantics(
+          child: Row(children: [
+            for (var i = 0; i < g.milestones.length; i++) ...[
+              if (i > 0) const SizedBox(width: 6),
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: i < at - 1 || current == null ? 1 : (i == at - 1 ? part : 0),
+                    minHeight: 8,
+                    color: color,
+                    backgroundColor: c.raised,
+                  ),
+                ),
+              ),
+            ],
+          ]),
+        ),
+        const SizedBox(height: Sp.x3),
+        if (current != null) Text('Now: ${current.title}', style: AllyType.body(color: c.ink, w: FontWeight.w600)),
+        Text(status, style: AllyType.small(color: c.muted)),
+      ]),
+    );
   }
 
   Widget _section(AllyColors c, String title, List<Widget> children) => Column(

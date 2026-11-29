@@ -77,7 +77,10 @@ class MorningCard extends StatelessWidget {
   final ValueChanged<TodayItem> onTick;
   final VoidCallback onNotToday;
 
-  const MorningCard({super.key, required this.items, required this.sleep, required this.onTick, required this.onNotToday});
+  /// Opens the whole morning (the frozen design's morning screen).
+  final VoidCallback? onOpen;
+
+  const MorningCard({super.key, required this.items, required this.sleep, required this.onTick, required this.onNotToday, this.onOpen});
 
   @override
   Widget build(BuildContext context) {
@@ -108,10 +111,10 @@ class MorningCard extends StatelessWidget {
           _row(c, items[k]),
         ],
         const SizedBox(height: Sp.x2),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: AllyButton('Not today', kind: AllyButtonKind.ghost, onPressed: onNotToday),
-        ),
+        Wrap(spacing: Sp.x2, runSpacing: Sp.x1, alignment: WrapAlignment.spaceBetween, children: [
+          if (onOpen != null) AllyButton('Open the morning', kind: AllyButtonKind.secondary, onPressed: onOpen),
+          AllyButton('Not today', kind: AllyButtonKind.ghost, onPressed: onNotToday),
+        ]),
       ]),
     );
   }

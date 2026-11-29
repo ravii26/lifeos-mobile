@@ -424,11 +424,18 @@ class WheelSpoke {
   /// This week's progress, 0 to 1.
   final double value;
 
-  const WheelSpoke(this.label, this.color, this.value);
+  /// Said instead of a percent: "Resting".
+  final String? note;
+
+  const WheelSpoke(this.label, this.color, this.value, {this.note});
+
+  /// Wins only: an untouched area is never "0%".
+  String get words => note ?? (value <= 0 ? 'Not yet' : '${(value * 100).round()}%');
 }
 
-/// One spoke per area, as long as this week's progress. Short spokes are the
-/// areas that have had less of you.
+/// One petal per area. The petal fills outwards with this week's progress, and
+/// the area's name and percent sit beside it. A small petal is an area that has
+/// had less of you. Tap a petal or its name to open the area.
 class LifeWheel extends StatefulWidget {
   final List<WheelSpoke> spokes;
   final ValueChanged<int>? onTap;
@@ -440,8 +447,12 @@ class LifeWheel extends StatefulWidget {
     required this.spokes,
     this.onTap,
     this.child,
-    this.maxSize = 240,
+    this.maxSize = 360,
   });
+
+  /// Past this many areas the names would crowd each other, so only the petals
+  /// are drawn; the list below the wheel names them.
+  static const named = 8;
 
   @override
   State<LifeWheel> createState() => _LifeWheelState();
@@ -473,7 +484,7 @@ class _LifeWheelState extends State<LifeWheel>
     final n = widget.spokes.length;
     if (n == 0) return null;
     final d = local - size.center(Offset.zero);
-    if (d.distance < size.shortestSide * 0.14) return null;
+    if (d.distance < size.shortestSide * 0.1) return null;
     var a = math.atan2(d.dy, d.dx) - _top;
     a = (a % _turn + _turn) % _turn;
     return ((a + _turn / n / 2) / (_turn / n)).floor() % n;
@@ -483,8 +494,11 @@ class _LifeWheelState extends State<LifeWheel>
   Widget build(BuildContext context) {
     final c = context.ac;
     final summary = [
-      for (final s in widget.spokes) '${s.label} ${(s.value * 100).round()}%'
+      for (final s in widget.spokes) '${s.label} ${s.words}'
     ].join(', ');
+    // Names follow the phone's text size, but only so far: the wheel is a
+    // picture, and the full list with large text sits right under it.
+    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.25);
     return Semantics(
       label: 'This week by area: $summary',
       container: true,
@@ -492,33 +506,42 @@ class _LifeWheelState extends State<LifeWheel>
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: widget.maxSize),
           child: AspectRatio(
-            aspectRatio: 1,
+            aspectRatio: 1.2,
             child: LayoutBuilder(
-              builder: (context, box) => GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTapUp: widget.onTap == null
-                    ? null
-                    : (d) {
-                        final i = _hit(d.localPosition, box.biggest);
-                        if (i != null) widget.onTap!(i);
-                      },
-                child: AnimatedBuilder(
-                  animation: _c,
-                  builder: (context, child) => CustomPaint(
-                    painter: _WheelPainter(
-                      spokes: widget.spokes,
-                      track: c.raised,
-                      elapsed: _c.value * _c.duration!.inMilliseconds,
+              builder: (context, box) {
+                final radius = _WheelPainter.radiusFor(box.biggest, widget.spokes.length);
+                final hole = radius * _WheelPainter.holeShare;
+                return GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapUp: widget.onTap == null
+                      ? null
+                      : (d) {
+                          final i = _hit(d.localPosition, box.biggest);
+                          if (i != null) widget.onTap!(i);
+                        },
+                  child: AnimatedBuilder(
+                    animation: _c,
+                    builder: (context, child) => CustomPaint(
+                      size: box.biggest,
+                      painter: _WheelPainter(
+                        spokes: widget.spokes,
+                        track: c.raised,
+                        name: AllyType.small(color: c.ink, w: FontWeight.w600),
+                        number: AllyType.eyebrow(color: c.faint),
+                        scaler: scaler,
+                        elapsed: _c.value * _c.duration!.inMilliseconds,
+                      ),
+                      child: child,
                     ),
-                    child: child,
+                    child: Center(
+                      child: SizedBox.square(
+                        dimension: hole * 1.6,
+                        child: FittedBox(fit: BoxFit.scaleDown, child: widget.child),
+                      ),
+                    ),
                   ),
-                  child: FractionallySizedBox(
-                    widthFactor: 0.28,
-                    heightFactor: 0.28,
-                    child: Center(child: widget.child),
-                  ),
-                ),
-              ),
+                );
+              },
             ),
           ),
         ),
@@ -530,43 +553,92 @@ class _LifeWheelState extends State<LifeWheel>
 class _WheelPainter extends CustomPainter {
   final List<WheelSpoke> spokes;
   final Color track;
+  final TextStyle name, number;
+  final TextScaler scaler;
 
   /// Milliseconds since the wheel appeared.
   final double elapsed;
 
   _WheelPainter(
-      {required this.spokes, required this.track, required this.elapsed});
+      {required this.spokes,
+      required this.track,
+      required this.name,
+      required this.number,
+      required this.scaler,
+      required this.elapsed});
+
+  /// The empty middle, as a share of the radius.
+  static const holeShare = 0.36;
+
+  static double radiusFor(Size size, int n) => n > LifeWheel.named
+      ? size.height / 2 - 6
+      : math.max(40, math.min(size.height / 2 - 40, size.width / 2 - 78));
 
   @override
   void paint(Canvas canvas, Size size) {
     final n = spokes.length;
     if (n == 0) return;
     final centre = size.center(Offset.zero);
-    final outer = size.shortestSide / 2 - 8;
-    final inner = size.shortestSide * 0.19;
-    // Thinner spokes when there are many areas, so they never touch.
-    final width = math.min(15.0, (_turn * inner / n) * 0.7);
-    final p = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = width
-      ..strokeCap = StrokeCap.round;
+    final outer = radiusFor(size, n);
+    final inner = outer * holeShare;
+    // The gap between petals; none when there is only one.
+    final gap = n == 1 ? 0.0 : math.min(0.07, _turn / n * 0.12);
+    final sweep = _turn / n - gap;
+    final fill = Paint()..style = PaintingStyle.fill;
+
+    Path petal(double mid, double to) => Path()
+      ..arcTo(Rect.fromCircle(center: centre, radius: to), mid - sweep / 2, sweep * 0.9999, true)
+      ..arcTo(Rect.fromCircle(center: centre, radius: inner), mid + sweep / 2, -sweep * 0.9999, false)
+      ..close();
+
     for (var i = 0; i < n; i++) {
       final a = _top + _turn * i / n;
-      final dir = Offset(math.cos(a), math.sin(a));
-      final from = centre + dir * inner;
-      canvas.drawLine(from, centre + dir * outer, p..color = track);
+      final s = spokes[i];
+      // The full petal, faintly in the area's colour, so each is told apart.
+      canvas.drawPath(petal(a, outer), fill..color = track);
+      canvas.drawPath(petal(a, outer), fill..color = s.color.withValues(alpha: 0.12));
       final t = ((elapsed - 55 * i - 80) / Motion.d4.inMilliseconds)
           .clamp(0.0, 1.0)
           .toDouble();
-      final v = spokes[i].value.clamp(0.0, 1.0) * Motion.ease.transform(t);
+      final v = s.value.clamp(0.0, 1.0) * Motion.ease.transform(t);
+      // Anything done at all is visible, even a few percent.
       if (v > 0) {
-        canvas.drawLine(from, centre + dir * (inner + (outer - inner) * v),
-            p..color = spokes[i].color);
+        final reach = inner + (outer - inner) * math.max(v, 0.08);
+        canvas.drawPath(petal(a, reach), fill..color = s.color);
       }
+      if (n <= LifeWheel.named) _label(canvas, size, centre, outer, a, s);
     }
+  }
+
+  void _label(Canvas canvas, Size size, Offset centre, double outer, double a, WheelSpoke s) {
+    final dx = math.cos(a), dy = math.sin(a);
+    final at = centre + Offset(dx, dy) * (outer + 9);
+    final side = dx > 0.35 ? 1 : (dx < -0.35 ? -1 : 0);
+    final room = side == 0 ? size.width * 0.6 : (side > 0 ? size.width - at.dx : at.dx);
+    final text = TextPainter(
+      text: TextSpan(children: [
+        TextSpan(text: '${s.label}\n', style: name),
+        TextSpan(text: s.words, style: number),
+      ]),
+      textDirection: TextDirection.ltr,
+      textAlign: side > 0 ? TextAlign.left : (side < 0 ? TextAlign.right : TextAlign.center),
+      textScaler: scaler,
+      maxLines: 2,
+      ellipsis: '…',
+    )..layout(maxWidth: math.max(40, room));
+    final x = side > 0 ? at.dx : (side < 0 ? at.dx - text.width : at.dx - text.width / 2);
+    final y = dy < -0.35 && side == 0
+        ? at.dy - text.height
+        : (dy > 0.35 && side == 0 ? at.dy : at.dy - text.height / 2);
+    text.paint(canvas, Offset(x.clamp(0, math.max(0, size.width - text.width)), y.clamp(0, math.max(0, size.height - text.height))));
+    text.dispose();
   }
 
   @override
   bool shouldRepaint(_WheelPainter old) =>
-      old.elapsed != elapsed || old.spokes != spokes || old.track != track;
+      old.elapsed != elapsed ||
+      old.spokes != spokes ||
+      old.track != track ||
+      old.name != name ||
+      old.scaler != scaler;
 }

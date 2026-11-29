@@ -6,6 +6,7 @@ import '../../design/components.dart';
 import '../../design/tokens.dart';
 import '../../design/type.dart';
 import '../places/now_cubit.dart' show placesRefresh;
+import '../you/food_page.dart';
 
 /// "Food today" on Now, only for someone who turned the food log on (FD4):
 /// the rough protein so far and, in the evening with a target, one quiet line
@@ -54,6 +55,9 @@ class _FoodTodayCardState extends State<FoodTodayCard> {
     final hint = asStringOrNull(d['hint']);
     final n = ((d['items'] as List?) ?? const []).length;
     return AllyCard(
+      onTap: () => Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => FoodPage(repo: widget.repo)))
+          .then((_) => _load()),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const AllyKick('Food today', icon: Icons.restaurant_outlined),
         const SizedBox(height: Sp.x3),

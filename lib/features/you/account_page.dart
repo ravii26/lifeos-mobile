@@ -90,8 +90,6 @@ class AccountPage extends StatelessWidget {
             const SizedBox(height: Sp.x2),
             AllyButton('Download my data', kind: AllyButtonKind.secondary, icon: Icons.download_rounded, wide: true, onPressed: () => _export(themed)),
             const SizedBox(height: Sp.x2),
-            AllyButton('Sign out', kind: AllyButtonKind.secondary, wide: true, onPressed: onSignOut),
-            const SizedBox(height: Sp.x2),
             AllyButton('Delete my account', kind: AllyButtonKind.danger, wide: true, onPressed: () => _delete(themed)),
           ]),
           if (onDesignPreview != null)

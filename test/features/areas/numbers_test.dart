@@ -95,6 +95,16 @@ Future<void> _tap(WidgetTester t, Finder f) async {
   await t.pump(const Duration(milliseconds: 700));
 }
 
+/// Mode, weekly time and "Track a number" sit behind this.
+Future<void> _settingsOpen(WidgetTester t) async {
+  final f = find.text('Settings for this area');
+  await t.scrollUntilVisible(f, 200, scrollable: find.byType(Scrollable).first);
+  await t.ensureVisible(f);
+  await t.pump(const Duration(milliseconds: 400));
+  await t.tap(f);
+  await t.pump(const Duration(seconds: 1));
+}
+
 void main() {
   GoogleFonts.config.allowRuntimeFetching = false;
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -146,6 +156,7 @@ void main() {
 
   testWidgets('track a number: name and two different values are needed', (t) async {
     final repo = await _open(t, _Repo()..withNumber = false);
+    await _settingsOpen(t);
     await _tap(t, find.text('Track a number'));
     final fields = find.byType(TextField);
     await t.enterText(fields.at(0), 'Savings');
@@ -167,6 +178,7 @@ void main() {
     await _open(t, _Repo()
       ..withNumber = false
       ..oldServer = true);
+    await _settingsOpen(t);
     await _tap(t, find.text('Track a number'));
     final fields = find.byType(TextField);
     await t.enterText(fields.at(0), 'Pages read');

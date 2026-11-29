@@ -91,6 +91,16 @@ Future<void> _size(WidgetTester t, {Size size = const Size(360, 760), double tex
   addTearDown(t.platformDispatcher.clearAllTestValues);
 }
 
+/// Mode, weekly time and "Track a number" sit behind this.
+Future<void> _settingsOpen(WidgetTester t) async {
+  final f = find.text('Settings for this area');
+  await t.scrollUntilVisible(f, 200, scrollable: find.byType(Scrollable).first);
+  await t.ensureVisible(f);
+  await t.pump(const Duration(milliseconds: 400));
+  await t.tap(f);
+  await t.pump(const Duration(seconds: 1));
+}
+
 void main() {
   GoogleFonts.config.allowRuntimeFetching = false;
 
@@ -153,6 +163,9 @@ void main() {
     final o = await loadAreasOverview(repo);
     await t.pumpWidget(MaterialApp(home: AreaPage(area: o.areas[0], colorIndex: 0, canSetTime: true, repo: repo)));
     await t.pump(const Duration(seconds: 2));
+    await _settingsOpen(t);
+    await t.ensureVisible(find.text('Getting most of your effort right now.'));
+    await t.pump(const Duration(milliseconds: 500));
     expect(find.text('Getting most of your effort right now.'), findsOneWidget);
     await t.tap(find.text('Explore'));
     await t.pump(const Duration(seconds: 1));
@@ -171,6 +184,9 @@ void main() {
     final o = await loadAreasOverview(repo);
     await t.pumpWidget(MaterialApp(home: AreaPage(area: o.areas[0], colorIndex: 0, canSetTime: true, repo: repo)));
     await t.pump(const Duration(seconds: 2));
+    await _settingsOpen(t);
+    await t.ensureVisible(find.text('5h'));
+    await t.pump(const Duration(milliseconds: 500));
     expect(find.text('5h'), findsOneWidget);
     await t.tap(find.bySemanticsLabel('More time'));
     await t.pump(const Duration(milliseconds: 500));
@@ -185,6 +201,7 @@ void main() {
     final o = await loadAreasOverview(repo);
     await t.pumpWidget(MaterialApp(home: AreaPage(area: o.areas[3], colorIndex: 3, canSetTime: true, repo: repo)));
     await t.pump(const Duration(seconds: 2));
+    await _settingsOpen(t);
     expect(find.text('TIME EACH WEEK'), findsNothing);
     expect(find.text('Paused on purpose. Nothing is asked here.'), findsOneWidget);
 
@@ -207,6 +224,7 @@ void main() {
     final o = await loadAreasOverview(repo);
     await t.pumpWidget(MaterialApp(home: AreaPage(area: o.areas[0], colorIndex: 0, canSetTime: true, repo: repo)));
     await t.pump(const Duration(seconds: 2));
+    await _settingsOpen(t);
     for (var i = 0; i < 5; i++) {
       await t.drag(find.byType(ListView), const Offset(0, -400));
       await t.pump(const Duration(milliseconds: 400));

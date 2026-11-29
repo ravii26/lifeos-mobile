@@ -460,7 +460,8 @@ class AllySectionHead extends StatelessWidget {
     final c = context.ac;
     return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
       Expanded(child: Text(title, style: AllyType.h3(color: c.ink))),
-      if (note != null) Flexible(child: Text(note!, textAlign: TextAlign.end, style: AllyType.small(color: c.faint))),
+      if (note != null)
+        Flexible(child: Align(alignment: Alignment.centerRight, child: Text(note!, textAlign: TextAlign.end, style: AllyType.small(color: c.faint)))),
       if (action != null)
         Pressable(
           onTap: onAction,

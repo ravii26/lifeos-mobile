@@ -77,8 +77,10 @@ void main() {
   });
 
   group('appearance', () {
-    testWidgets('dark by default; light switches every new-look page at once', (t) async {
+    testWidgets('follows the phone by default; light switches every new-look page at once', (t) async {
       await _size(t);
+      t.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      addTearDown(t.platformDispatcher.clearAllTestValues);
       await t.pumpWidget(_app(const AppearancePage()));
       await t.pump(const Duration(seconds: 1));
       Color bg() => t.widget<Scaffold>(find.byType(Scaffold).last).backgroundColor!;

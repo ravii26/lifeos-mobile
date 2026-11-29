@@ -12,27 +12,27 @@ import '../../data/repositories/life_repository.dart';
 import '../../design/appearance.dart';
 import '../../design/components.dart';
 import '../../design/rings.dart';
+import '../../design/scene.dart';
 import '../../design/tokens.dart';
 import '../../design/type.dart';
-import '../chat/starters.dart' show talkRequest;
-import '../places/done_screen.dart' show DoneChoice;
+import '../chat/starters.dart' show morningOpenRequest, talkRequest;
+import '../session/done_choice.dart';
+import '../you/private_page.dart';
 import '../places/now_cubit.dart';
 import '../areas/areas_overview.dart';
 import '../session/completion_screen.dart';
 import '../session/focus_session_screen.dart';
-import '../dump/dump_screen.dart' show openDump;
 import 'anytime_today.dart';
-import '../you/decide_screen.dart';
-import '../you/private_page.dart';
 import 'day_sheets.dart';
 import 'day_shape.dart';
 import 'morning_card.dart';
+import 'morning_screen.dart';
 import '../../core/life/day_learning.dart' show DayLearning, Night;
 import 'errands_card.dart';
 import 'quiet_notes.dart';
 import 'food_today_card.dart';
-import 'now_life_section.dart';
 import 'today_sheets.dart';
+import 'now_life_section.dart';
 import 'own_today_card.dart';
 import '../life/life_today_card.dart';
 import 'rules_today_card.dart';
@@ -63,6 +63,9 @@ class _TodayScreenState extends State<TodayScreen> {
   String? _loadError;
   Timer? _minute;
 
+  static const _short = 3;
+  bool _allToday = false;
+
   // The morning card (MO1, MO2): put away for today, and last night if known.
   bool _morningAway = false;
   Night? _night;
@@ -79,6 +82,7 @@ class _TodayScreenState extends State<TodayScreen> {
     super.initState();
     placesRefresh.addListener(_load);
     freeStartRequest.addListener(_startFromMessage);
+    morningOpenRequest.addListener(_morningFromMessage);
     _load();
     // Opened from "Start 2 min" while the app was closed: start once the page is up.
     if (freeStartRequest.value != null) WidgetsBinding.instance.addPostFrameCallback((_) => _startFromMessage());
@@ -92,6 +96,7 @@ class _TodayScreenState extends State<TodayScreen> {
   void dispose() {
     placesRefresh.removeListener(_load);
     freeStartRequest.removeListener(_startFromMessage);
+    morningOpenRequest.removeListener(_morningFromMessage);
     _minute?.cancel();
     super.dispose();
   }
@@ -135,6 +140,30 @@ class _TodayScreenState extends State<TodayScreen> {
   Future<void> _tickMorning(BuildContext themed, TodayItem item, List<TodayItem> morning) async {
     final last = morning.where((i) => !i.done).length == 1;
     await _tick(themed, item, doneText: last ? 'Morning done. The rest of it is yours.' : 'Done');
+  }
+
+  /// The whole morning (the frozen design's morning screen). "Not today" puts it away.
+  Future<void> _openMorning(BuildContext themed, List<TodayItem> morning) async {
+    final r = await Navigator.of(context).push<bool>(MaterialPageRoute(
+      builder: (_) => MorningScreen(
+        items: morning,
+        sleep: sleepLine(_night, target: _bedTarget),
+        onTick: (i) => _tickMorning(themed, i, morning),
+        repo: _repo,
+        clock: widget.clock,
+      ),
+    ));
+    if (r == false && mounted) _putMorningAway();
+  }
+
+  /// The morning notification was tapped: the morning opens, before noon.
+  void _morningFromMessage() {
+    final morning = morningItems(_items);
+    if (!mounted || _now.hour >= 12 || morning.isEmpty) return;
+    final themed = context;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _openMorning(themed, morning);
+    });
   }
 
   /// "Not today": the card goes for today, and nothing is said (MO2).
@@ -430,8 +459,6 @@ class _TodayScreenState extends State<TodayScreen> {
         await _gotTime(themed, free);
       case FeelingAction.talk:
         talkRequest.value++;
-      case FeelingAction.decide:
-        await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DecideScreen(repo: _repo)));
       case FeelingAction.write:
         await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PrivatePage()));
       case FeelingAction.rest:
@@ -557,18 +584,17 @@ class _TodayScreenState extends State<TodayScreen> {
             await Future.wait([cubit.load(), _load()]);
           },
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(Sp.side, Sp.x4, Sp.side, Sp.x6),
+            padding: const EdgeInsets.fromLTRB(Sp.side, Sp.x2, Sp.side, Sp.x6),
             children: [
               Stagger(children: [
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${_weekdays[now.weekday - 1]}, ${now.day} ${_months[now.month - 1]}', style: AllyType.eyebrow(color: c.faint)),
-                  const SizedBox(height: Sp.x1),
-                  Text(widget.firstName.isEmpty ? greeting(now.hour) : '${greeting(now.hour)}, ${widget.firstName}',
-                      style: AllyType.h1(color: c.ink)),
-                ]),
+                // The frozen design's header: the moment's scenery, the greeting, the date.
+                AllyPageHeader(
+                  title: widget.firstName.isEmpty ? greeting(now.hour) : '${greeting(now.hour)}, ${widget.firstName}',
+                  sub: '${_weekdays[now.weekday - 1]}, ${now.day} ${_months[now.month - 1]}',
+                  scene: s.sick || modeWords(s.mode).isNotEmpty ? SceneKind.quiet : sceneForHour(now.hour),
+                ),
                 if (s.fromSaved) const AllyBanner("You're offline. This is the copy saved on this phone."),
                 if (widget.repo == null) const NotificationsOffNote(),
-                if (_loaded && NightCard.showsAt(now)) NightCard(items: _items, now: now),
                 if (modeWords(s.mode).isNotEmpty)
                   AllyCard(
                     padding: const EdgeInsets.fromLTRB(Sp.x4, Sp.x3, Sp.x2, Sp.x3),
@@ -578,59 +604,39 @@ class _TodayScreenState extends State<TodayScreen> {
                     ]),
                   ),
                 if (s.restart != null) _restart(c, cubit, s),
+                // The day clock, kept from before on purpose (the founder likes it).
                 if (_blocks.isNotEmpty) _dial(themed, c, free),
-                if (showMorning)
+                // One card, whatever the moment.
+                if (s.restart != null)
+                  _restart(c, cubit, s)
+                else if (showMorning)
                   MorningCard(
                     items: morning,
                     sleep: sleepLine(_night, target: _bedTarget),
                     onTick: (i) => _tickMorning(themed, i, morning),
                     onNotToday: _putMorningAway,
-                  ),
-                _suggestion(themed, c, cubit, s, free),
+                    onOpen: () => _openMorning(themed, morning),
+                  )
+                else if (_loaded && NightCard.showsAt(now) && !((free?.now ?? false) && s.current != null))
+                  NightCard(items: _items, now: now)
+                else
+                  _suggestion(themed, c, cubit, s, free),
                 if (s.advice != null) _advice(c, cubit, s),
-                AllyButton("I've got time",
-                    kind: AllyButtonKind.secondary,
-                    icon: Icons.hourglass_empty_rounded,
-                    wide: true,
-                    onPressed: () => _gotTime(themed, free)),
-                Row(children: [
-                  Expanded(
-                    child: AllyButton("I'm feeling…",
-                        kind: AllyButtonKind.ghost, wide: true, icon: Icons.favorite_border_rounded, onPressed: () => _feeling(themed, s, free)),
-                  ),
-                  Expanded(
-                    child: AllyButton('A different day',
-                        kind: AllyButtonKind.ghost, wide: true, icon: Icons.wb_cloudy_outlined, onPressed: () => _differentDay(themed, s)),
-                  ),
-                ]),
+                // Every other way to change the day, behind one quiet link.
+                Center(
+                  child: AllyButton('Change my day',
+                      kind: AllyButtonKind.ghost, icon: Icons.tune_rounded, onPressed: () => _changeDay(themed, s, free)),
+                ),
+                // These show only when they apply.
                 RulesTodayCard(repo: _repo, clock: widget.clock),
-                OwnTodayCard(repo: _repo),
-                LifeTodayCard(repo: _repo),
                 _list(themed, c, open, listed),
+                if (!s.lowEnergy && !((free?.now ?? false) && s.current != null)) NowLifeSection(repo: _repo),
+                OwnTodayCard(repo: _repo),
+                if (!s.extras.isEmpty) AnytimeToday(extras: s.extras, busy: s.busy, cubit: cubit),
                 ErrandsCard(repo: _repo, clock: widget.clock),
                 FoodTodayCard(repo: _repo),
-                NowLifeSection(repo: _repo),
-                if (!s.extras.isEmpty) AnytimeToday(extras: s.extras, busy: s.busy, cubit: cubit),
+                LifeTodayCard(repo: _repo),
                 if (s.prep.isNotEmpty) _prep(c, s),
-                if (!s.sick && !s.restedToday)
-                  Row(children: [
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('Low energy today', style: AllyType.body(color: c.ink)),
-                        Text('Smaller versions until tomorrow.', style: AllyType.small(color: c.faint)),
-                      ]),
-                    ),
-                    AllySwitch(
-                      value: s.lowEnergy,
-                      semanticLabel: 'Low energy today',
-                      onChanged: (v) => v ? cubit.lowEnergy() : cubit.endLowEnergy(),
-                    ),
-                  ]),
-                // Always within reach: everything on your mind, sorted by Ally.
-                Center(
-                  child: AllyButton('My head is full',
-                      kind: AllyButtonKind.ghost, icon: Icons.blur_on_rounded, onPressed: () => openDump(context)),
-                ),
               ]),
             ],
           ),
@@ -707,11 +713,43 @@ class _TodayScreenState extends State<TodayScreen> {
         s.message.isEmpty ? 'Tell Ally what you want to get done and it will plan the first step.' : s.message,
         'Tell Ally',
         () => talkRequest.value++,
-        second: ('Say everything on your mind', () => openDump(context)),
       );
     }
     // Marigold only when this really is free time.
     final inFree = free != null && free.now;
+    // Free time (the frozen design's "rec" card): one thing, a 2-minute start, something else, or rest.
+    if (inFree) {
+      return AllyCard(
+        key: ValueKey('free-${o.sourceId}${o.smaller}'),
+        free: true,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          AllyKick(o.smaller ? 'For a low evening' : 'A good fit for now', icon: o.smaller ? Icons.spa_outlined : Icons.my_location_rounded),
+          const SizedBox(height: Sp.x3),
+          Text(_shown(o), style: AllyType.h2(color: c.ink)),
+          if (o.why.isNotEmpty || o.minutes > 0) ...[
+            const SizedBox(height: Sp.x2),
+            Text([if (o.areaName != null) o.areaName!, if (o.why.isNotEmpty) o.why, if (o.minutes > 0) '~${duration(o.minutes)}'].join(' · '),
+                style: AllyType.small(color: c.muted)),
+          ],
+          const SizedBox(height: Sp.x4),
+          AllyButton('Start for 2 min', icon: Icons.play_arrow_rounded, wide: true, onPressed: s.busy ? null : () => _start(themed, o)),
+          const SizedBox(height: Sp.x2),
+          Row(children: [
+            Expanded(child: AllyButton('Something else', kind: AllyButtonKind.secondary, wide: true, onPressed: s.busy ? null : () => _notNow(themed, s, o))),
+            const SizedBox(width: Sp.x2),
+            Expanded(
+              child: AllyButton('Rest', kind: AllyButtonKind.secondary, wide: true, onPressed: s.busy
+                  ? null
+                  : () {
+                      _repo.restChosen().catchError((_) {});
+                      cubit.finishForToday();
+                    }),
+            ),
+          ]),
+          Center(child: AllyButton('Already done', kind: AllyButtonKind.ghost, onPressed: s.busy ? null : () => _done(themed, o))),
+        ]),
+      );
+    }
     return AllyCard(
       key: ValueKey('${o.sourceId}${o.smaller}'),
       free: inFree,
@@ -758,18 +796,34 @@ class _TodayScreenState extends State<TodayScreen> {
     );
   }
 
-  Widget _plain(AllyColors c, String title, String text, String action, VoidCallback onAction,
-          {(String, VoidCallback)? second}) =>
+  /// "Change my day": the other ways in, in one sheet.
+  Future<void> _changeDay(BuildContext themed, NowState s, FreeWindow? free) async {
+    final cubit = context.read<NowCubit>();
+    final picked = await showAllySheet<String>(
+      themed,
+      builder: (_) => ChangeDaySheet(lowEnergy: s.lowEnergy, canGoLow: !s.sick && !s.restedToday),
+    );
+    if (picked == null || !mounted || !themed.mounted) return;
+    switch (picked) {
+      case 'time':
+        await _gotTime(themed, free);
+      case 'feeling':
+        await _feeling(themed, s, free);
+      case 'different':
+        await _differentDay(themed, s);
+      case 'low':
+        await (s.lowEnergy ? cubit.endLowEnergy() : cubit.lowEnergy());
+    }
+  }
+
+  Widget _plain(AllyColors c, String title, String text, String action, VoidCallback onAction) =>
       AllyCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(title, style: AllyType.h2(color: c.ink)),
           const SizedBox(height: Sp.x1),
           Text(text, style: AllyType.body(color: c.muted)),
           const SizedBox(height: Sp.x4),
-          Wrap(spacing: Sp.x2, runSpacing: Sp.x2, children: [
-            AllyButton(action, kind: AllyButtonKind.secondary, onPressed: onAction),
-            if (second != null) AllyButton(second.$1, kind: AllyButtonKind.ghost, onPressed: second.$2),
-          ]),
+          AllyButton(action, kind: AllyButtonKind.secondary, onPressed: onAction),
         ]),
       );
 
@@ -820,8 +874,14 @@ class _TodayScreenState extends State<TodayScreen> {
           ? const AllySkeleton(height: 120, radius: Rad.card)
           : Text(_loadError!, style: AllyType.small(color: c.faint));
     }
+    // A few lines, what is still open first, until asked for the rest.
+    final ordered = [...items.where((i) => !i.done), ...items.where((i) => i.done)];
+    final shown = _allToday ? items : ordered.take(_short).toList();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      AllySectionHead('Today', note: items.isNotEmpty ? '$open left' : null),
+      AllySectionHead('Today',
+          note: items.isNotEmpty ? '$open left' : null,
+          action: items.length > _short ? (_allToday ? 'Show less' : 'See all') : null,
+          onAction: () => setState(() => _allToday = !_allToday)),
       const SizedBox(height: Sp.x2),
       if (items.isEmpty)
         Text('Nothing else is planned for today.', style: AllyType.body(color: c.muted))
@@ -829,9 +889,9 @@ class _TodayScreenState extends State<TodayScreen> {
         AllyCard(
           padding: const EdgeInsets.fromLTRB(Sp.x4, Sp.x1, Sp.x1, Sp.x1),
           child: Column(children: [
-            for (var i = 0; i < items.length; i++) ...[
+            for (var i = 0; i < shown.length; i++) ...[
               if (i > 0) Divider(color: c.line, height: 1),
-              _row(themed, c, items[i]),
+              _row(themed, c, shown[i]),
             ],
           ]),
         ),

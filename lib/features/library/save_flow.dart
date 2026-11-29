@@ -9,9 +9,9 @@ import '../../data/repositories/life_repository.dart';
 import '../../design/components.dart';
 import '../../design/tokens.dart';
 import '../../design/type.dart';
-import '../guide/save_sheet.dart' show SaveSource;
+import '../../data/models/save_source.dart';
 
-export '../guide/save_sheet.dart' show SaveSource;
+export '../../data/models/save_source.dart';
 
 /// Why are you saving this? → one step. Opens from the share sheet, from
 /// Talk, and from Library → Saved. Returns true when something was kept.

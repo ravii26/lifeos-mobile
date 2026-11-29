@@ -134,6 +134,7 @@ void main() {
     expect(find.textContaining('This is what I could read'), findsOneWidget);
     expect(repo.saved, isNull);
     await _tap(t, find.text('Photo'));
+    await _tap(t, find.text('Take a photo'));
     expect(repo.calls.last, 'file:page.jpg:image/jpeg');
     files.picked = null;
     await _tap(t, find.text('PDF'));

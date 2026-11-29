@@ -45,19 +45,31 @@ void main() {
     for (final gone in ['Log', 'Parked', 'Plans and check-ins', "Ally's voice"]) {
       expect(find.text(gone), findsNothing, reason: gone);
     }
-    expect(find.text('Sam Rivera'), findsOneWidget);
-    for (final s in [
-      'Library', 'Reminders',
-      'What Ally remembers', 'How much Ally speaks up', 'How Ally works for you', 'Your normal day',
-      'Appearance', 'Account and privacy', 'Help me decide', 'Sign out',
-    ]) {
-      await t.scrollUntilVisible(find.text(s), 200);
-      expect(find.text(s), findsOneWidget, reason: s);
+    expect(find.text('Sam Rivera · sam@example.com'), findsOneWidget);
+    Future<void> see(List<String> rows) async {
+      for (final s in rows) {
+        await t.scrollUntilVisible(find.text(s), 150, scrollable: find.byType(Scrollable).last);
+        expect(find.text(s), findsOneWidget, reason: s);
+      }
     }
+
+    await see(['Appearance', 'Account and privacy', 'Sign out']);
+    await t.ensureVisible(find.text('Everything else'));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.text('Everything else'));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    await see(['Library', 'Reminders', 'How much Ally speaks up', 'Your normal day']);
   });
 
   testWidgets('how much Ally speaks up: pick, saved, with Undo', (t) async {
     final repo = await _open(t);
+    await t.ensureVisible(find.text('Everything else'));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.text('Everything else'));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    await t.scrollUntilVisible(find.text('How much Ally speaks up'), 150, scrollable: find.byType(Scrollable).last);
     await t.ensureVisible(find.text('How much Ally speaks up'));
     await t.pump(const Duration(milliseconds: 300));
     await t.tap(find.text('How much Ally speaks up'));

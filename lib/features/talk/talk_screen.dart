@@ -17,7 +17,7 @@ import '../../design/components.dart';
 import '../../design/tokens.dart';
 import '../../design/type.dart';
 import '../chat/chat_cubit.dart';
-import '../chat/chat_screen.dart' show ChatListCard;
+import 'list_card.dart';
 import '../chat/chat_words.dart';
 import '../chat/goal_plan_card.dart';
 import '../chat/starters.dart';
@@ -293,7 +293,7 @@ class _TalkScreenState extends State<TalkScreen> {
             FocusScope.of(context).unfocus();
             widget.onClose();
           }),
-          Expanded(child: Text('Ally files it. You can always undo.', maxLines: 2, textAlign: TextAlign.end, style: AllyType.small(color: c.faint))),
+          const Spacer(),
           IconButton(
             tooltip: _handsFreeOn ? 'Stop talking hands-free' : 'Talk hands-free',
             icon: Icon(_handsFreeOn ? Icons.headset_off_rounded : Icons.headset_mic_outlined, color: c.muted),
@@ -382,7 +382,7 @@ class _TalkScreenState extends State<TalkScreen> {
               maxLength: 2000,
               textCapitalization: TextCapitalization.sentences,
               style: AllyType.body(color: c.ink),
-              decoration: const InputDecoration(hintText: 'Type, in English or Hinglish', counterText: ''),
+              decoration: const InputDecoration(hintText: 'Type or speak', counterText: ''),
               onSubmitted: (_) => _send(),
             ),
           ),
@@ -398,7 +398,7 @@ class _TalkScreenState extends State<TalkScreen> {
             tooltip: 'Speak',
             onPressed: _listen,
             icon: const Icon(Icons.mic_rounded),
-            style: IconButton.styleFrom(backgroundColor: c.ink, foregroundColor: c.bg, minimumSize: const Size(48, 48)),
+            style: IconButton.styleFrom(backgroundColor: c.accent, foregroundColor: c.onAccent, minimumSize: const Size(48, 48)),
           ),
         ]),
       );
@@ -533,7 +533,7 @@ class _AllyLine extends StatelessWidget {
         for (final a in m.actions)
           if (a.type == 'GOAL_PLAN' && a.proposal != null) Padding(padding: const EdgeInsets.only(top: Sp.x3), child: GoalPlanCard(proposal: a.proposal!)),
         for (final a in m.actions)
-          if (a.type == 'LIST' && a.options.isNotEmpty) ChatListCard(a, onCommand: onSay),
+          if (a.type == 'LIST' && a.options.isNotEmpty) TalkListCard(a, onCommand: onSay),
         if (ask != null && ask.options.isNotEmpty) ...[
           const SizedBox(height: Sp.x3),
           Wrap(spacing: Sp.x2, runSpacing: Sp.x2, children: [

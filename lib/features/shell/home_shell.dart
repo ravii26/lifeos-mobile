@@ -18,7 +18,6 @@ import '../../design/type.dart';
 import '../areas/areas_home_screen.dart';
 import '../chat/chat_cubit.dart';
 import '../chat/starters.dart';
-import '../guide/guide_style.dart';
 import '../library/save_flow.dart';
 import '../talk/talk_screen.dart';
 import '../guide/tonight_cubit.dart';
@@ -93,6 +92,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final ctx = _cubitContext;
     final review = kind == 'WEEKLY_REVIEW' && ctx != null && ctx.mounted;
     setState(() => _index = review ? _talkPlace : _nowPlace);
+    if (kind == 'MORNING') morningOpenRequest.value++;
     if (review) ctx.read<ChatCubit>().send('How was my week?').ignore();
   }
 
@@ -205,7 +205,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             if (!didPop) setState(() => _index = _nowPlace);
           },
           child: Scaffold(
-            backgroundColor: G.bg,
+            backgroundColor: AllyAppearance.colorsOf(context).bg,
             body: BlocListener<LifeCubit, LifeState>(
               listenWhen: (prev, curr) => curr.error != null && curr.error != prev.error,
               listener: (context, state) {

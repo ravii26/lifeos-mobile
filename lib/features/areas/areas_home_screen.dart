@@ -7,6 +7,7 @@ import '../../design/appearance.dart';
 import '../../design/components.dart';
 import '../../design/rings.dart';
 import '../../design/tokens.dart';
+import '../../design/scene.dart';
 import '../../design/type.dart';
 import '../chat/starters.dart' show talkRequest;
 import '../places/now_cubit.dart' show placesRefresh;
@@ -31,6 +32,8 @@ class AreasHomeScreen extends StatefulWidget {
 class _AreasHomeScreenState extends State<AreasHomeScreen> {
   late final LifeRepository _repo = widget.repo ?? getIt<LifeRepository>();
   AreasOverview? _data;
+  // Ideas parked for later (the frozen design's "Parked ideas"), best effort.
+  List<({String title, String? when})> _ideas = const [];
   String? _error;
   final _name = TextEditingController();
 
@@ -51,6 +54,7 @@ class _AreasHomeScreenState extends State<AreasHomeScreen> {
   Future<void> _load() async {
     try {
       final data = await loadAreasOverview(_repo);
+      _loadIdeas();
       if (mounted) {
         setState(() {
           _data = data;
@@ -60,6 +64,14 @@ class _AreasHomeScreenState extends State<AreasHomeScreen> {
     } on ApiException catch (e) {
       if (mounted && _data == null) setState(() => _error = e.message);
     }
+  }
+
+  Future<void> _loadIdeas() async {
+    try {
+      final d = await _repo.life();
+      final ideas = ((d['ideas'] as List?) ?? const []).whereType<Map<String, dynamic>>().take(3).map((i) => (title: '${i['title']}', when: i['when'] == null ? null : 'Back ${i['when']}')).toList();
+      if (mounted) setState(() => _ideas = ideas);
+    } catch (_) {}
   }
 
   Future<void> _open(BuildContext themed, int index) async {
@@ -138,7 +150,7 @@ class _AreasHomeScreenState extends State<AreasHomeScreen> {
           backgroundColor: c.raised,
           onRefresh: _load,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(Sp.side, Sp.x4, Sp.side, Sp.x6),
+            padding: const EdgeInsets.fromLTRB(Sp.side, Sp.x2, Sp.side, Sp.x6),
             children: [
               if (data == null && _error == null)
                 const Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -175,11 +187,7 @@ class _AreasHomeScreenState extends State<AreasHomeScreen> {
         : focus.isEmpty
             ? 'Everything kept alive'
             : '${focus.length == 1 ? 'One area' : '${focus.length} areas'} in focus, the rest kept alive';
-    final header = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('Life', style: AllyType.h1(color: c.ink)),
-      const SizedBox(height: Sp.x1),
-      Text(sub, style: AllyType.body(color: c.muted)),
-    ]);
+    final header = AllyPageHeader(title: 'Life', sub: sub, scene: SceneKind.quiet);
     // Everything on one page: your picture, what you're trying, ideas, wins.
     final whole = AllyCard(
       onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => LifePage(repo: _repo))),
@@ -217,10 +225,17 @@ class _AreasHomeScreenState extends State<AreasHomeScreen> {
     return [
       header,
       LifeWheel(
-        spokes: [for (var i = 0; i < data.areas.length; i++) WheelSpoke(data.areas[i].name, c.area(i), data.areas[i].value)],
+        spokes: [
+          for (var i = 0; i < data.areas.length; i++)
+            WheelSpoke(data.areas[i].name, c.area(i), data.areas[i].value, note: data.areas[i].mode == AreaMode.rest ? 'Resting' : null),
+        ],
         onTap: (i) => _open(themed, i),
-        child: Text('$active', style: AllyType.h2(color: c.ink)),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('$active', style: AllyType.h2(color: c.ink)),
+          Text('active', style: AllyType.eyebrow(color: c.faint)),
+        ]),
       ),
+      Text('This week. A fuller petal had more of you.', textAlign: TextAlign.center, style: AllyType.small(color: c.faint)),
       if (data.capacityNote != null)
         AllyBanner(data.capacityNote!, icon: Icons.balance_rounded)
       else if (data.full && data.neededMinutes > 0 && data.freeMinutes > 0)
@@ -239,6 +254,24 @@ class _AreasHomeScreenState extends State<AreasHomeScreen> {
             for (var k = 0; k < alive.length; k++) ...[
               if (k > 0) Divider(color: c.line, height: 1),
               _row(themed, c, data.areas[alive[k]], alive[k]),
+            ],
+          ]),
+        ),
+      ],
+      if (_ideas.isNotEmpty) ...[
+        const AllySectionHead('Parked ideas', note: 'safe for later'),
+        AllyCard(
+          padding: const EdgeInsets.symmetric(horizontal: Sp.x4, vertical: Sp.x1),
+          child: Column(children: [
+            for (var k = 0; k < _ideas.length; k++) ...[
+              if (k > 0) Divider(color: c.line, height: 1),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: Sp.x3),
+                child: Row(children: [
+                  Expanded(child: Text(_ideas[k].title, style: AllyType.body(color: c.ink, w: FontWeight.w600))),
+                  if (_ideas[k].when != null) Text(_ideas[k].when!, style: AllyType.small(color: c.faint)),
+                ]),
+              ),
             ],
           ]),
         ),

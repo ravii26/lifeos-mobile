@@ -7,7 +7,7 @@ import '../../design/appearance.dart';
 import '../../design/components.dart';
 import '../../design/tokens.dart';
 import '../../design/type.dart';
-import '../places/done_screen.dart' show DoneChoice;
+import 'done_choice.dart';
 import '../today/day_shape.dart' show duration;
 
 /// Where the finished thing's area stood before and after, when it is known.
@@ -130,9 +130,10 @@ class _CompletionScreenState extends State<CompletionScreen> with SingleTickerPr
                         ),
                       ),
                       const SizedBox(height: Sp.x5),
-                      Text('Done', style: AllyType.eyebrow(color: c.faint)),
+                      // The frozen design's done: "Nice.", then what was given, then the area's ring.
+                      Text('Nice.', textAlign: TextAlign.center, style: AllyType.h1(color: c.ink)),
                       const SizedBox(height: Sp.x1),
-                      Text(_headline, textAlign: TextAlign.center, style: AllyType.h1(color: c.ink)),
+                      Text(_headline, textAlign: TextAlign.center, style: AllyType.h2(color: c.ink)),
                       const SizedBox(height: Sp.x2),
                       Text(widget.title, textAlign: TextAlign.center, style: AllyType.body(color: c.muted)),
                       if (a?.status != null || widget.nextLine != null) ...[
@@ -147,7 +148,7 @@ class _CompletionScreenState extends State<CompletionScreen> with SingleTickerPr
                     Padding(
                       padding: const EdgeInsets.only(top: Sp.x6),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        AllyButton('Back to today', wide: true, onPressed: () => Navigator.of(context).pop()),
+                        AllyButton('Back to now', wide: true, onPressed: () => Navigator.of(context).pop()),
                         const SizedBox(height: Sp.x2),
                         if (widget.keepWin != null) ...[
                           AllyButton(_won ? 'Kept as a win' : 'Keep as a win', kind: AllyButtonKind.ghost, icon: Icons.star_outline_rounded, wide: true, onPressed: _won ? null : _keepWin),

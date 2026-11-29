@@ -109,15 +109,13 @@ void main() {
   GoogleFonts.config.allowRuntimeFetching = false;
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('one page: picture, the one question, trying, areas, rules, ideas, wins', (t) async {
+  testWidgets('one page: picture, the one question, trying, rules, ideas, wins', (t) async {
     await _size(t, size: const Size(360, 2400));
     await _open(t, _Repo());
     for (final s in [
       'A second shop by 2028',
       'Still want this?',
       'Trying: Greet each customer by name · day 3 of 7',
-      'Shop',
-      'Yesterday: Raj paid 500',
       'Check the stock list before ordering',
       'Sell online too',
       'Back Mon 28 Dec',

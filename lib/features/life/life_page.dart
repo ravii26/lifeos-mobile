@@ -13,7 +13,6 @@ import '../../core/life/health.dart';
 import '../../core/life/wake_check.dart';
 import '../today/day_shape.dart' show DayBlockInfo, blocksForWeekday;
 import 'routine_sheet.dart';
-import 'try_sheet.dart';
 
 /// Your whole life on one page (plan F28, GL7, F17): your picture, where each
 /// area stands, what you are trying, your rules, ideas parked for later and
@@ -209,10 +208,8 @@ class _LifePageState extends State<LifePage> {
         children: (themed, c) => [
           _vision(themed, c),
           ?_question(themed, c),
-          AllyButton('Something to try', icon: Icons.lightbulb_outline_rounded, kind: AllyButtonKind.secondary, wide: true, onPressed: () => openTrySheet(themed, _repo, onChanged: _load)),
           AllyButton('Change my routine', icon: Icons.schedule_rounded, kind: AllyButtonKind.ghost, wide: true, onPressed: () => openRoutineSheet(themed, _repo)),
           if (_list('trying').isNotEmpty) _trying(themed, c),
-          _areas(c),
           ?_phone(themed, c),
           if (_list('rules').isNotEmpty) _section(c, 'Your rules', [for (final r in _list('rules')) _line(c, '${r['title']}', r['topic'] == 'Other' ? null : '${r['topic']}')]),
           _ideas(themed, c),
@@ -356,23 +353,6 @@ class _LifePageState extends State<LifePage> {
                 await _loadHealth();
               })
             : null);
-  }
-
-  Widget _areas(AllyColors c) {
-    final areas = _list('areas');
-    if (areas.isEmpty) return _section(c, 'Your areas', [Text('Your areas show here once you add one in Areas.', style: AllyType.body(color: c.muted))]);
-    return _section(c, 'Your areas', [
-      for (final a in areas)
-        Padding(
-          padding: const EdgeInsets.only(bottom: Sp.x3),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${a['name']}', style: AllyType.body(color: c.ink, w: FontWeight.w500)),
-            if (a['progressLine'] != null) Text('${a['progressLine']}', style: AllyType.small(color: c.muted)),
-            Text('${a['status']}', style: AllyType.small(color: c.faint)),
-            if (a['latest'] != null) Text('${a['latest']}', style: AllyType.small(color: c.faint)),
-          ]),
-        ),
-    ]);
   }
 
   Widget _ideas(BuildContext themed, AllyColors c) {

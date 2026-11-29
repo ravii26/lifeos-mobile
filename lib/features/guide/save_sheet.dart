@@ -9,16 +9,9 @@ import '../../data/models/tonight.dart';
 import '../../data/repositories/life_repository.dart';
 import 'guide_style.dart';
 import 'mood_picker.dart';
+import '../../data/models/save_source.dart';
 
-/// What the person shared: a link/text, or a screenshot.
-class SaveSource {
-  final String? text;
-  final String? imagePath;
-  final String? imageMime;
-  // Reopen a save that already exists (from the Saves list) instead of reading a new one.
-  final String? existingId;
-  const SaveSource({this.text, this.imagePath, this.imageMime, this.existingId});
-}
+export '../../data/models/save_source.dart';
 
 /// Saved something → one action. Opens from the share sheet or the Tonight
 /// screen. Returns true when anything was created (so callers can refresh).

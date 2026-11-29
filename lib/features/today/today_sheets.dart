@@ -340,3 +340,46 @@ class StepsSheet extends StatelessWidget {
     );
   }
 }
+
+/// "Change my day" on Now: free time, a feeling, a different day or low
+/// energy. Pops the key of what was picked.
+class ChangeDaySheet extends StatelessWidget {
+  final bool lowEnergy;
+  final bool canGoLow;
+  const ChangeDaySheet({super.key, required this.lowEnergy, required this.canGoLow});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ac;
+    Widget way(String key, IconData icon, String title, String line) => Pressable(
+          scale: 0.985,
+          semanticLabel: title,
+          onTap: () => Navigator.of(context).pop(key),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: Sp.x3),
+            child: Row(children: [
+              Icon(icon, size: 22, color: c.accentInk),
+              const SizedBox(width: Sp.x3),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: AllyType.body(color: c.ink, w: FontWeight.w600)),
+                  Text(line, style: AllyType.small(color: c.muted)),
+                ]),
+              ),
+            ]),
+          ),
+        );
+    return SingleChildScrollView(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        Text('Change my day', style: AllyType.h2(color: c.ink)),
+        const SizedBox(height: Sp.x2),
+        way('time', Icons.hourglass_empty_rounded, "I've got time", 'One thing that fits it'),
+        way('feeling', Icons.favorite_border_rounded, "I'm feeling…", 'A small thing for how you are'),
+        way('different', Icons.wb_cloudy_outlined, 'A different day', 'Sick, travelling, busy or on holiday'),
+        if (canGoLow)
+          way('low', Icons.spa_outlined, lowEnergy ? 'Back to normal energy' : 'Low energy today',
+              lowEnergy ? 'Full versions again' : 'Smaller versions until tomorrow'),
+      ]),
+    );
+  }
+}

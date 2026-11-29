@@ -73,8 +73,8 @@ class MomentBackoff {
 
   /// The once-only line when a kind stops.
   static String stoppedLine(String kind) => switch (kind) {
-        'MORNING' => "I'll stop the morning message. Turn it back on any time in You, When Ally speaks up.",
-        _ => "I'll stop the free-time message. Turn it back on any time in You, When Ally speaks up.",
+        'MORNING' => "I'll stop the morning message. Turn it back on any time in You, under When Ally comes to you.",
+        _ => "I'll stop the free-time message. Turn it back on any time in You, under When Ally comes to you.",
       };
 
   // ---- stored state ----

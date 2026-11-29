@@ -14,13 +14,13 @@ class AppearancePrefs {
   /// Less movement, on top of the phone's own setting.
   final bool reduceMotion;
 
-  const AppearancePrefs({this.theme = 'DARK', this.largerText = false, this.reduceMotion = false});
+  const AppearancePrefs({this.theme = 'SYSTEM', this.largerText = false, this.reduceMotion = false});
 
   AppearancePrefs copyWith({String? theme, bool? largerText, bool? reduceMotion}) =>
       AppearancePrefs(theme: theme ?? this.theme, largerText: largerText ?? this.largerText, reduceMotion: reduceMotion ?? this.reduceMotion);
 }
 
-/// How the app looks, kept on this phone. Dark is the default, as designed.
+/// How the app looks, kept on this phone. It follows the phone by default (the frozen design: both themes designed, Match phone first).
 class AllyAppearance {
   AllyAppearance._();
 
@@ -35,7 +35,7 @@ class AllyAppearance {
     try {
       final p = await SharedPreferences.getInstance();
       prefs.value = AppearancePrefs(
-        theme: p.getString(_kTheme) ?? 'DARK',
+        theme: p.getString(_kTheme) ?? 'SYSTEM',
         largerText: p.getBool(_kLarger) ?? false,
         reduceMotion: p.getBool(_kCalm) ?? false,
       );

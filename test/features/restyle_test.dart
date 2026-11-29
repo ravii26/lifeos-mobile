@@ -169,7 +169,7 @@ void main() {
   testWidgets('task detail', (t) async {
     await show(t, const TaskDetailScreen(taskId: 't'));
     expect(find.text('Start'), findsOneWidget);
-    expect(find.text('Mark done'), findsOneWidget);
+    expect(find.text('Done'), findsOneWidget);
   });
 
   for (final kind in const ['b', 'c', 'm']) {

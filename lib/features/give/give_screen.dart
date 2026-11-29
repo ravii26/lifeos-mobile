@@ -11,8 +11,6 @@ import '../../design/type.dart';
 import '../talk/voice_input.dart';
 import 'file_picking.dart';
 import 'given_item.dart';
-import 'kept_screen.dart';
-import '../life/try_sheet.dart';
 
 /// "Give Ally something": a few words or a whole document, any subject →
 /// what Ally understood, to check → saved, with Undo. Nothing is saved before
@@ -113,6 +111,20 @@ class _GiveScreenState extends State<GiveScreen> {
   });
 
   /// A PDF or photo → its words in the box, for them to check and correct first.
+  /// Take one now, or choose one already on the phone.
+  Future<void> _photo(BuildContext themed) async {
+    final camera = await showAllySheet<bool>(
+      themed,
+      builder: (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        AllyButton('Take a photo', wide: true, icon: Icons.photo_camera_outlined, onPressed: () => Navigator.of(ctx).pop(true)),
+        const SizedBox(height: Sp.x2),
+        AllyButton('Choose from phone', kind: AllyButtonKind.secondary, wide: true, icon: Icons.image_outlined, onPressed: () => Navigator.of(ctx).pop(false)),
+      ]),
+    );
+    if (camera == null || !mounted) return;
+    await _attach(() => widget.files.photo(camera: camera));
+  }
+
   Future<void> _attach(Future<PickedFile?> Function() pick) => _run(() async {
     final PickedFile? file;
     try {
@@ -311,8 +323,6 @@ class _GiveScreenState extends State<GiveScreen> {
           const AllyKick('From this page', icon: Icons.format_quote_rounded),
           const SizedBox(height: Sp.x3),
           Text('“$_highlight”', style: AllyType.body(color: c.ink, w: FontWeight.w500)),
-          const SizedBox(height: Sp.x3),
-          AllyButton('Try this for a week', wide: true, icon: Icons.lightbulb_outline_rounded, onPressed: () => openTrySheet(themed, widget.repo, text: _highlight!)),
         ]),
       ),
       const SizedBox(height: Sp.x3),
@@ -325,6 +335,9 @@ class _GiveScreenState extends State<GiveScreen> {
         minLines: 8,
         maxLines: 14,
         maxLength: _max,
+        // The limit is only worth showing when it is near.
+        buildCounter: (_, {required currentLength, required isFocused, maxLength}) =>
+            currentLength > _max * 0.9 ? Text('$currentLength/$_max', style: AllyType.small(color: c.faint)) : null,
         textCapitalization: TextCapitalization.sentences,
         style: AllyType.body(color: c.ink),
         decoration: const InputDecoration(hintText: 'Paste or type: a timetable, a list, a plan, notes…'),
@@ -333,14 +346,9 @@ class _GiveScreenState extends State<GiveScreen> {
         spacing: Sp.x2,
         runSpacing: Sp.x2,
         children: [
-          AllyButton('Photo', kind: AllyButtonKind.secondary, icon: Icons.photo_camera_outlined, onPressed: () => _attach(() => widget.files.photo(camera: true))),
-          AllyButton('Picture from phone', kind: AllyButtonKind.secondary, icon: Icons.image_outlined, onPressed: () => _attach(() => widget.files.photo(camera: false))),
+          AllyButton('Photo', kind: AllyButtonKind.secondary, icon: Icons.photo_camera_outlined, onPressed: () => _photo(themed)),
           AllyButton('PDF', kind: AllyButtonKind.secondary, icon: Icons.picture_as_pdf_outlined, onPressed: () => _attach(widget.files.pdf)),
-          AllyButton(_listening ? 'Stop' : 'Speak instead', kind: AllyButtonKind.secondary, icon: _listening ? Icons.stop_rounded : Icons.mic_rounded, onPressed: _listening ? _stopListening : _listen),
-          // The action converter: something they read or learned → small things to try.
-          if (_text.text.trim().length >= 8)
-            AllyButton('Something to try from this', kind: AllyButtonKind.ghost, icon: Icons.lightbulb_outline_rounded, onPressed: () => openTrySheet(themed, widget.repo, text: _text.text.trim())),
-          AllyButton('What Ally keeps', kind: AllyButtonKind.ghost, onPressed: () => Navigator.of(themed).push(MaterialPageRoute<void>(builder: (_) => KeptScreen(repo: widget.repo)))),
+          AllyButton(_listening ? 'Stop' : 'Speak', kind: AllyButtonKind.secondary, icon: _listening ? Icons.stop_rounded : Icons.mic_rounded, onPressed: _listening ? _stopListening : _listen),
         ],
       ),
     ],

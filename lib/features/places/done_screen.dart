@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../guide/guide_style.dart';
+import '../session/done_choice.dart';
 
-/// What the person wants after finishing. Null (the back button) means what's next.
-enum DoneChoice { finishedForToday, undo }
+export '../session/done_choice.dart';
 
 /// The moment after Done: it counted, and there is no rush to do the next thing.
 class DoneScreen extends StatelessWidget {

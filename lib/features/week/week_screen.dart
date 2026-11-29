@@ -6,6 +6,7 @@ import '../../data/repositories/life_repository.dart';
 import '../../design/appearance.dart';
 import '../../design/components.dart';
 import '../../design/tokens.dart';
+import '../../design/scene.dart';
 import '../../design/type.dart';
 import '../places/now_cubit.dart' show placesRefresh;
 import '../routines/new_routine_screen.dart';
@@ -34,6 +35,7 @@ class _WeekScreenState extends State<WeekScreen> {
   String? _error;
   bool _needsServer = false;
   int? _day;
+  bool _detail = false;
 
   @override
   void initState() {
@@ -131,31 +133,32 @@ class _WeekScreenState extends State<WeekScreen> {
     final day = _day ?? d.todayIndex;
     final active = d.areas.where((a) => a.mode != 'REST').toList();
     return [
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Your week', style: AllyType.h1(color: c.ink)),
-          const SizedBox(height: Sp.x1),
-          Text(d.label, style: AllyType.body(color: c.muted)),
-        ],
-      ),
+      // The frozen design's Looking back: the week in words, what happened, bests, next week.
+      AllyPageHeader(title: 'Your week', sub: d.label, scene: SceneKind.evening),
       if (d.story.isNotEmpty) _story(c, d.story),
-      AllyCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _Bars(data: d, selected: day, onSelect: (i) => setState(() => _day = i)),
-            const SizedBox(height: Sp.x3),
-            Text('Solid is done. Faded is planned. Tap a day.', style: AllyType.small(color: c.faint)),
-          ],
-        ),
-      ),
+      if (d.days.length == 7) _whatHappened(c, d, day),
       if (d.days.isNotEmpty) _dayDetail(c, d, day),
-      _routines(c, d),
-      if (active.isNotEmpty) _timePerArea(c, d, active),
-      if (d.lookBack != null) _lookBack(c, d.lookBack!),
-      // Never pushed (plan A5 #1: nothing to review); there when they want it.
-      if (active.isNotEmpty) AllyButton('Review the week', kind: AllyButtonKind.ghost, onPressed: _review),
+      if (_bests(d).isNotEmpty) _bestsCard(c, _bests(d)),
+      if (active.isNotEmpty) _nextWeek(c, active),
+      AllyButton(_detail ? 'Less detail' : 'More detail',
+          kind: AllyButtonKind.ghost, onPressed: () => setState(() => _detail = !_detail)),
+      if (_detail) ...[
+        AllyCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _Bars(data: d, selected: day, onSelect: (i) => setState(() => _day = i)),
+              const SizedBox(height: Sp.x3),
+              Text('Solid is done. Faded is planned. Tap a day.', style: AllyType.small(color: c.faint)),
+            ],
+          ),
+        ),
+        _routines(c, d),
+        if (active.isNotEmpty) _timePerArea(c, d, active),
+        if (d.lookBack != null) _lookBack(c, d.lookBack!),
+        // Never pushed (plan A5 #1: nothing to review); there when they want it.
+        if (active.isNotEmpty) AllyButton('Review the week', kind: AllyButtonKind.ghost, onPressed: _review),
+      ],
     ];
   }
 
@@ -190,13 +193,11 @@ class _WeekScreenState extends State<WeekScreen> {
 
   Widget _areaRow(AllyColors c, WeekData d, String areaId, String right, {required bool faded}) => Padding(
     padding: const EdgeInsets.symmetric(vertical: Sp.x3),
-    child: Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      spacing: Sp.x2,
-      runSpacing: Sp.x1,
+    child: Row(
       children: [
-        AreaLabel(d.nameOf(areaId), color: c.area(d.colorIndexOf(areaId)).withValues(alpha: faded ? 0.45 : 1)),
-        Text(right, style: AllyType.num(color: faded ? c.faint : c.muted)),
+        Expanded(child: Align(alignment: Alignment.centerLeft, child: AreaLabel(d.nameOf(areaId), color: c.area(d.colorIndexOf(areaId)).withValues(alpha: faded ? 0.45 : 1)))),
+        const SizedBox(width: Sp.x2),
+        Expanded(child: Text(right, textAlign: TextAlign.end, style: AllyType.num(color: faded ? c.faint : c.muted))),
       ],
     ),
   );
@@ -347,7 +348,107 @@ class _WeekScreenState extends State<WeekScreen> {
   );
 
   /// The week written by Ally: only what moved, nothing to approve.
+  /// What happened: one dot per area per day it moved. Tap a day for its detail.
+  Widget _whatHappened(AllyColors c, WeekData d, int selected) {
+    final shown = [for (final a in d.areas) if (a.minutes > 0) a].take(4).toList();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      AllySectionHead('What happened', note: shown.isEmpty ? null : shown.map((a) => a.name).join(' · ')),
+      const SizedBox(height: Sp.x2),
+      AllyCard(
+        child: Row(children: [
+          for (var i = 0; i < d.days.length; i++)
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: i == selected,
+                label: '${d.days[i].label}: ${d.days[i].done.isEmpty ? 'nothing logged' : d.days[i].done.map((x) => d.nameOf(x.areaId)).join(', ')}',
+                excludeSemantics: true,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => setState(() => _day = i),
+                  child: Column(children: [
+                    SizedBox(
+                      height: 46,
+                      child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                        for (final x in d.days[i].done.take(4))
+                          Container(
+                            width: 10,
+                            height: 10,
+                            margin: const EdgeInsets.only(top: 3),
+                            decoration: BoxDecoration(shape: BoxShape.circle, color: c.area(d.colorIndexOf(x.areaId))),
+                          ),
+                      ]),
+                    ),
+                    const SizedBox(height: Sp.x1),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(color: i == selected ? c.accentSoft : null, borderRadius: BorderRadius.circular(999)),
+                      child: Text(d.days[i].label.isEmpty ? '' : d.days[i].label.substring(0, 1),
+                          style: AllyType.eyebrow(color: i == selected ? c.accentInk : c.faint)),
+                    ),
+                  ]),
+                ),
+              ),
+            ),
+        ]),
+      ),
+    ]);
+  }
+
+  /// Bests of the week, wins only: the area given most time, the routine kept most, the total, the days started.
+  List<(String, String, String)> _bests(WeekData d) {
+    final out = <(String, String, String)>[];
+    final top = [...d.areas]..sort((a, b) => b.minutes.compareTo(a.minutes));
+    if (top.isNotEmpty && top.first.minutes > 0) out.add((top.first.name, hoursLabel(top.first.minutes), 'most time this week'));
+    final routines = [for (final r in d.routines) (r, r.dots.where((x) => x == 'DONE').length)]..sort((a, b) => b.$2.compareTo(a.$2));
+    if (routines.isNotEmpty && routines.first.$2 > 0) {
+      out.add((routines.first.$1.title, routines.first.$2 == 1 ? 'once' : '${routines.first.$2} times', 'kept this week'));
+    }
+    final total = d.days.fold(0, (s, x) => s + x.doneMinutes);
+    if (total > 0) out.add(('In all', hoursLabel(total), 'given to what matters'));
+    final started = d.days.where((x) => x.done.isNotEmpty).length;
+    if (started > 0) out.add(('Days', '$started', started == 1 ? 'day you started something' : 'days you started something'));
+    return out.take(4).toList();
+  }
+
+  Widget _bestsCard(AllyColors c, List<(String, String, String)> bests) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const AllySectionHead('Bests'),
+        const SizedBox(height: Sp.x2),
+        AllyCard(
+          child: Wrap(runSpacing: Sp.x4, children: [
+            for (final b in bests)
+              FractionallySizedBox(
+                widthFactor: 0.5,
+                child: Padding(
+                  padding: const EdgeInsets.only(right: Sp.x3),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(b.$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: AllyType.eyebrow(color: c.faint)),
+                    Text(b.$2, style: AllyType.big(color: c.ink, size: 24)),
+                    Text(b.$3, style: AllyType.small(color: c.faint)),
+                  ]),
+                ),
+              ),
+          ]),
+        ),
+      ]);
+
+  /// Next week: the same plan, in one line, from what each area asks.
+  Widget _nextWeek(AllyColors c, List<WeekArea> areas) {
+    final planned = [for (final a in areas) if (a.plannedMinutes > 0) '${a.name} ${hoursLabel(a.plannedMinutes)}'];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const AllySectionHead('Next week'),
+      const SizedBox(height: Sp.x2),
+      AllyCard(
+        child: Text(
+          planned.isEmpty ? 'Same as this week. Change any area in Life.' : 'Same plan: ${planned.join(', ')}. Change any area in Life.',
+          style: AllyType.body(color: c.muted),
+        ),
+      ),
+    ]);
+  }
+
   Widget _story(AllyColors c, List<String> lines) => AllyCard(
+    strong: true,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

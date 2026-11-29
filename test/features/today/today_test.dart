@@ -251,8 +251,11 @@ void main() {
 
   testWidgets("I've got time: one pick per area, for the length, energy and place chosen", (t) async {
     final repo = await _open(t, at: DateTime(2026, 11, 16, 14));
-    await t.ensureVisible(find.text("I've got time"));
+    await t.ensureVisible(find.text('Change my day'));
     await t.pump(const Duration(milliseconds: 400));
+    await t.tap(find.text('Change my day'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 700));
     await t.tap(find.text("I've got time"));
     await t.pump();
     await t.pump(const Duration(milliseconds: 700));
@@ -285,8 +288,11 @@ void main() {
   testWidgets("I've got time still works with a server that has no free-time rules yet", (t) async {
     final repo = await _open(t, at: DateTime(2026, 11, 16, 14));
     repo.oldServer = true;
-    await t.ensureVisible(find.text("I've got time"));
+    await t.ensureVisible(find.text('Change my day'));
     await t.pump(const Duration(milliseconds: 400));
+    await t.tap(find.text('Change my day'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 700));
     await t.tap(find.text("I've got time"));
     // Not pumpAndSettle: the dial glow never stops. One frame to start the sheet, one to finish it.
     await t.pump();
@@ -308,8 +314,11 @@ void main() {
   testWidgets("I've got time works offline from today's list", (t) async {
     final repo = await _open(t, at: DateTime(2026, 11, 16, 14));
     repo.offline = true;
-    await t.ensureVisible(find.text("I've got time"));
+    await t.ensureVisible(find.text('Change my day'));
     await t.pump(const Duration(milliseconds: 400));
+    await t.tap(find.text('Change my day'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 700));
     await t.tap(find.text("I've got time"));
     // Not pumpAndSettle: the dial glow never stops. One frame to start the sheet, one to finish it.
     await t.pump();

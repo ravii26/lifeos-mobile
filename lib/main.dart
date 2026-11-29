@@ -134,7 +134,7 @@ class LifeOSApp extends StatelessWidget {
                   systemNavigationBarIconBrightness: light ? Brightness.dark : Brightness.light,
                 ));
                 // Text follows the phone's own size (plus "larger text"), no longer a fixed scale.
-                return AllyAppearance.apply(context, child!);
+                return AllyAppearance.apply(context, Theme(data: AllyAppearance.themeOf(context), child: child!));
               },
               home: const _Root(),
             ),

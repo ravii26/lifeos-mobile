@@ -173,7 +173,8 @@ void main() {
 
   testWidgets('the area shows its milestone line and each milestone with its state', (t) async {
     await _open(t);
-    expect(find.text('Milestone 2 of 3: Run 5 km without stopping · 1 of 2 steps done'), findsWidgets);
+    expect(find.text('Now: Run 5 km without stopping'), findsOneWidget);
+    expect(find.text('2 of 3'), findsOneWidget);
     expect(find.text('Run 2 km'), findsOneWidget);
     expect(find.text('1 of 2'), findsOneWidget);
     expect(find.bySemanticsLabel('Run 2 km, reached'), findsOneWidget);
