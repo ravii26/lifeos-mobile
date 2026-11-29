@@ -1368,6 +1368,13 @@ class LifeRepository {
   /// Today by part of the day, this week, goals, habits.
   Future<Map<String, dynamic>> plan() async => (await _api.get('/now/plan')) as Map<String, dynamic>;
 
+  /// Today's food log; `on` is false (and nothing else) unless they turned it on.
+  Future<Json> food() async => (await _api.get('/life/food')) as Json;
+
+  /// Turn the food log on or off; a protein target, or 0 for none.
+  Future<Json> setFood({bool? on, int? target}) async =>
+      (await _api.put('/life/food', body: {if (on != null) 'on': on, if (target != null) 'target': target})) as Json;
+
   /// Open to-dos that name a place, grouped by it (WE4).
   Future<Json> errands() async => (await _api.get('/now/errands')) as Json;
 

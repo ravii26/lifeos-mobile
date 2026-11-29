@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Ally's look (step 8, ADR 0021): the day as a shape, one thing as a sentence,
 /// nothing that counts against you. Paper in the day, near-black at night.
@@ -9,7 +8,8 @@ import 'package:google_fonts/google_fonts.dart';
 /// [dark] is set once at the app root (see main.dart) and the tree is rebuilt
 /// when it changes.
 ///
-/// Plum look: one peach card for the one thing, ivory for the main action.
+/// 29 Nov: the values follow the frozen design (warm cream and sage, warm charcoal at night),
+/// so the few older screens left match the rest until they are rebuilt.
 /// Dark only for now, so [dark] starts true and the night values are what ship.
 class G {
   static bool dark = true;
@@ -18,51 +18,51 @@ class G {
 
   // — Surfaces —
   /// Base canvas: plum background
-  static Color get bg => _p(0xFFF2F2EF, 0xFF1C1026);
+  static Color get bg => _p(0xFFF8F4EC, 0xFF13120F);
 
   /// Raised surface: cards and second-choice buttons
-  static Color get card => _p(0xFFF9F9F7, 0xFF2F1D3D);
+  static Color get card => _p(0xFFFFFDF8, 0xFF1D1B17);
 
   /// Same level as a card
-  static Color get surface => _p(0xFFEFEFED, 0xFF2F1D3D);
+  static Color get surface => _p(0xFFFFFDF8, 0xFF1D1B17);
 
   /// One step up: soft plum
-  static Color get surfaceHigh => _p(0xFFE8E8E6, 0xFF4A2A58);
+  static Color get surfaceHigh => _p(0xFFF1ECE2, 0xFF26231E);
 
   /// Set into the background
-  static Color get inset => _p(0xFFF5F5F3, 0xFF2B1A39);
+  static Color get inset => _p(0xFFF1ECE2, 0xFF1A1814);
 
   // — Text —
   /// Ivory body text
-  static Color get ink => _p(0xFF15140F, 0xFFFBF1EC);
+  static Color get ink => _p(0xFF29251E, 0xFFF1ECE2);
 
   /// Supporting text
-  static Color get muted => _p(0xFF5B5A53, 0xFFD9C8D6);
+  static Color get muted => _p(0xFF6E675A, 0xFFABA394);
 
   /// Quietest text that still reads on plum
-  static Color get faint => _p(0xFF8B8B82, 0xFFBCA9BE);
+  static Color get faint => _p(0xFF716A5C, 0xFF8E8778);
 
   // — Hairlines —
-  static Color get line => _p(0xFFD9D8D1, 0xFF4A2A58);
+  static Color get line => _p(0xFFECE5D8, 0xFF2C2924);
 
   /// Softer hairline for section dividers
-  static Color get lineSoft => _p(0xFFE9E8E2, 0xFF2F1D3D);
+  static Color get lineSoft => _p(0xFFF1ECE2, 0xFF221F1B);
 
   // — Semantic —
   /// Peach: the one thing that matters on a screen
-  static Color get accent => _p(0xFF2B44D0, 0xFFF6C9B2);
+  static Color get accent => _p(0xFF5E7A4F, 0xFF8DB07A);
 
-  static Color get accentStrong => _p(0xFF2B44D0, 0xFFF6C9B2);
+  static Color get accentStrong => _p(0xFF4B653F, 0xFFA9C895);
 
   /// Finished and kept: peach too, so a tick never looks like a score
-  static Color get good => _p(0xFF3E7F57, 0xFFF6C9B2);
+  static Color get good => _p(0xFF5E7A4F, 0xFF8DB07A);
 
-  static Color get goodSoft => _p(0xFFE1EBE3, 0xFF4A2A58);
+  static Color get goodSoft => _p(0xFFE5ECDC, 0xFF242B1F);
 
-  static Color get carried => _p(0xFFA4642E, 0xFFF6C9B2);
+  static Color get carried => _p(0xFFC98A4B, 0xFFD9A066);
 
   /// The ink colour on peach and ivory fills
-  static Color get onInk => _p(0xFFF2F2EF, 0xFF2A1420);
+  static Color get onInk => _p(0xFFFFFFFF, 0xFF10170C);
 
   // — Backward-compatibility aliases (old G getters used across the codebase) —
   /// Alias for [card] — slightly raised surface.
@@ -89,7 +89,7 @@ class G {
   /// Instrument Sans — Ally's voice for headlines.
   static TextStyle display(double size,
           {Color? color, FontWeight w = FontWeight.w400}) =>
-      GoogleFonts.outfit(
+      TextStyle(fontFamily: 'Albert Sans', 
           fontSize: size,
           fontWeight: FontWeight.w400,
           color: color ?? ink,
@@ -102,7 +102,7 @@ class G {
           FontWeight w = FontWeight.w400,
           double height = 1.5,
           double letterSpacing = 0}) =>
-      GoogleFonts.outfit(
+      TextStyle(fontFamily: 'Albert Sans', 
           fontSize: size,
           fontWeight: w,
           color: color ?? ink,
@@ -111,7 +111,7 @@ class G {
 
   /// Ally's own voice: plain sans, used for the one sentence that matters.
   static TextStyle voice(double size, {Color? color}) =>
-      GoogleFonts.outfit(
+      TextStyle(fontFamily: 'Albert Sans', 
           fontSize: size,
           color: color ?? muted,
           height: size >= 28 ? 1.17 : 1.4,
@@ -123,7 +123,7 @@ class G {
           Color? color,
           FontWeight w = FontWeight.w500,
           double letterSpacing = 0.04}) =>
-      GoogleFonts.outfit(
+      TextStyle(fontFamily: 'Albert Sans', 
           // Older screens ask for 10 and 11, which is too small to read comfortably.
           fontSize: size < 13 ? 13 : size,
           fontWeight: w,
@@ -133,7 +133,7 @@ class G {
 
   /// Large numeral: light weight, tight tracking.
   static TextStyle numeral(double size, {Color? color}) =>
-      GoogleFonts.outfit(
+      TextStyle(fontFamily: 'Albert Sans', 
           fontSize: size,
           fontWeight: FontWeight.w400,
           color: color ?? ink,

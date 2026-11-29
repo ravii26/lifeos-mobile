@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// Ally color tokens, the Plum palette (older screens and the home widget use these).
+/// Older colour tokens (older screens and the home widget use these). Since
+/// 29 Nov their values follow the frozen design: warm charcoal, cream, sage.
 /// Fields are mutable statics — call [AppColors.apply] whenever mode/accent
 /// changes, then rebuild the widget tree.
 class AppColors {
@@ -9,12 +10,12 @@ class AppColors {
   static bool isLight = false;
 
   // Surfaces
-  static Color bg = const Color(0xFF1C1026);
-  static Color surface1 = const Color(0xFF2F1D3D);
-  static Color surface2 = const Color(0xFF2F1D3D);
-  static Color surface3 = const Color(0xFF4A2A58);
-  static Color surface4 = const Color(0xFF5A3A68);
-  static Color inset = const Color(0xFF2B1A39);
+  static Color bg = const Color(0xFF13120F);
+  static Color surface1 = const Color(0xFF1D1B17);
+  static Color surface2 = const Color(0xFF1D1B17);
+  static Color surface3 = const Color(0xFF26231E);
+  static Color surface4 = const Color(0xFF2C2924);
+  static Color inset = const Color(0xFF1A1814);
 
   // Hairlines — Nocturne: deep rail #2A2B2E
   static Color line = const Color(0x332A2B2E);
@@ -22,9 +23,9 @@ class AppColors {
   static Color line3 = const Color(0x88454652);
 
   // Text — on-surface / on-surface-variant
-  static Color tx = const Color(0xFFFBF1EC);
-  static Color tx2 = const Color(0xFFD9C8D6);
-  static Color tx3 = const Color(0xFFBCA9BE);
+  static Color tx = const Color(0xFFF1ECE2);
+  static Color tx2 = const Color(0xFFABA394);
+  static Color tx3 = const Color(0xFF8E8778);
   static Color tx4 = const Color(0xFF454652);
 
   // Glass recipe (kept for compatibility; Nocturne is flat — avoid glass)
@@ -33,12 +34,12 @@ class AppColors {
   static Color glassBorder = const Color(0x1AFFFFFF);
 
   // Accent (driven by AppAccent — defaults to Nocturne slate-indigo)
-  static Color accent = const Color(0xFFF6C9B2);
-  static Color accent2 = const Color(0xFFF6C9B2);
-  static Color accentInk = const Color(0xFF2A1420);
-  static Color accentSoft = const Color(0x21F6C9B2);
-  static Color accentLine = const Color(0x59F6C9B2);
-  static Color accentGlow = const Color(0x38F6C9B2);
+  static Color accent = const Color(0xFF8DB07A);
+  static Color accent2 = const Color(0xFF8DB07A);
+  static Color accentInk = const Color(0xFF10170C);
+  static Color accentSoft = const Color(0x248DB07A);
+  static Color accentLine = const Color(0x598DB07A);
+  static Color accentGlow = const Color(0x388DB07A);
 
   // Life-area hues (mode-independent)
   static const career = Color(0xFF8FA2FF);       // primary-container
@@ -64,35 +65,35 @@ class AppColors {
     AppColors.accentGlow = accent.glow;
 
     if (light) {
-      bg = const Color(0xFFF2F2EF);
-      surface1 = const Color(0xFFF9F9F7);
-      surface2 = const Color(0xFFEFEFED);
-      surface3 = const Color(0xFFE8E8E6);
-      surface4 = const Color(0xFFDFDFDC);
-      inset = const Color(0xFFF5F5F3);
+      bg = const Color(0xFFF8F4EC);
+      surface1 = const Color(0xFFFFFDF8);
+      surface2 = const Color(0xFFFFFDF8);
+      surface3 = const Color(0xFFF1ECE2);
+      surface4 = const Color(0xFFECE5D8);
+      inset = const Color(0xFFF1ECE2);
       line = const Color(0x22000000);
       line2 = const Color(0x33000000);
       line3 = const Color(0x55000000);
-      tx = const Color(0xFF15140F);
-      tx2 = const Color(0xFF5B5A53);
-      tx3 = const Color(0xFF8B8B82);
+      tx = const Color(0xFF29251E);
+      tx2 = const Color(0xFF6E675A);
+      tx3 = const Color(0xFF7A7264);
       tx4 = const Color(0xFFBBBBB0);
       glassBg = const Color(0x9EF9F9F7);
       glassBg2 = const Color(0xBDFFFFFF);
       glassBorder = const Color(0x14000000);
     } else {
-      bg = const Color(0xFF1C1026);
-      surface1 = const Color(0xFF2F1D3D);
-      surface2 = const Color(0xFF2F1D3D);
-      surface3 = const Color(0xFF4A2A58);
-      surface4 = const Color(0xFF5A3A68);
-      inset = const Color(0xFF2B1A39);
+      bg = const Color(0xFF13120F);
+      surface1 = const Color(0xFF1D1B17);
+      surface2 = const Color(0xFF1D1B17);
+      surface3 = const Color(0xFF26231E);
+      surface4 = const Color(0xFF2C2924);
+      inset = const Color(0xFF1A1814);
       line = const Color(0x332A2B2E);
       line2 = const Color(0x55454652);
       line3 = const Color(0x88454652);
-      tx = const Color(0xFFFBF1EC);
-      tx2 = const Color(0xFFD9C8D6);
-      tx3 = const Color(0xFFBCA9BE);
+      tx = const Color(0xFFF1ECE2);
+      tx2 = const Color(0xFFABA394);
+      tx3 = const Color(0xFF8E8778);
       tx4 = const Color(0xFF454652);
       glassBg = const Color(0x941F2022);
       glassBg2 = const Color(0xA8292A2C);
@@ -119,11 +120,11 @@ class AppAccent {
 
   /// The default accent: Plum's peach.
   static const nocturne = AppAccent(
-    color: Color(0xFFF6C9B2),
-    ink: Color(0xFF2A1420),
-    soft: Color(0x21F6C9B2),
-    line: Color(0x59F6C9B2),
-    glow: Color(0x38F6C9B2),
+    color: Color(0xFF8DB07A),
+    ink: Color(0xFF10170C),
+    soft: Color(0x248DB07A),
+    line: Color(0x598DB07A),
+    glow: Color(0x388DB07A),
   );
 
   /// All legacy accents remapped to Nocturne palette tokens.

@@ -29,6 +29,7 @@ import 'day_shape.dart';
 import 'morning_card.dart';
 import '../../core/life/day_learning.dart' show DayLearning, Night;
 import 'errands_card.dart';
+import 'food_today_card.dart';
 import 'now_life_section.dart';
 import 'today_sheets.dart';
 import 'own_today_card.dart';
@@ -604,6 +605,7 @@ class _TodayScreenState extends State<TodayScreen> {
                 LifeTodayCard(repo: _repo),
                 _list(themed, c, open, listed),
                 ErrandsCard(repo: _repo, clock: widget.clock),
+                FoodTodayCard(repo: _repo),
                 NowLifeSection(repo: _repo),
                 if (!s.extras.isEmpty) AnytimeToday(extras: s.extras, busy: s.busy, cubit: cubit),
                 if (s.prep.isNotEmpty) _prep(c, s),

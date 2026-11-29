@@ -91,6 +91,9 @@ flutter:
   # Bundled (SIL Open Font License, licences beside the files) so text never
   # waits on a download. Variable fonts: weight is set in lib/design/type.dart.
   fonts:
+    - family: Albert Sans
+      fonts:
+        - asset: assets/fonts/AlbertSans.ttf
     - family: Geist
       fonts:
         - asset: assets/fonts/Geist.ttf

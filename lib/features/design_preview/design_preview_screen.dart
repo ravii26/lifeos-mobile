@@ -215,13 +215,10 @@ class _DesignPreviewScreenState extends State<DesignPreviewScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(children: [
-                          Flexible(
-                            child: Text(_areas[i],
-                                style: AllyType.body(
-                                    color: c.ink, w: FontWeight.w500)),
-                          ),
-                          const SizedBox(width: Sp.x2),
+                        Wrap(spacing: Sp.x2, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                          Text(_areas[i],
+                              style: AllyType.body(
+                                  color: c.ink, w: FontWeight.w500)),
                           ModeTag(_modes[i]),
                         ]),
                         Text('${(_progress[i] * 5).toStringAsFixed(1)} of 5 h this week',

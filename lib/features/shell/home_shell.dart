@@ -254,7 +254,7 @@ class _BottomNav extends StatelessWidget {
 
   Widget _tab(AllyColors c, (int, String, IconData, IconData) t) {
     final on = index == t.$1;
-    final color = on ? c.ink : c.faint;
+    final color = on ? c.accentInk : c.faint;
     return Expanded(
       child: Semantics(
         button: true,
@@ -270,7 +270,7 @@ class _BottomNav extends StatelessWidget {
               curve: Motion.ease,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
               decoration: BoxDecoration(
-                color: on ? c.raised : Colors.transparent,
+                color: on ? c.accentSoft : Colors.transparent,
                 borderRadius: BorderRadius.circular(Rad.chip),
               ),
               child: Icon(on ? t.$4 : t.$3, size: 22, color: color),

@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 
-/// Ally design tokens (reports/transformation/10 Final design.md, and
-/// design/prototype/ally-final-design.html).
+/// Ally design tokens: the frozen design (design/prototype/ally-v8.html, the
+/// locked prototype), warm cream and sage in light, warm charcoal in dark.
 ///
 /// Colours live in a [ThemeExtension] so both themes work through
 /// `Theme.of(context)`. Read them with `context.ac`.
 ///
-/// The one rule that matters: [free] (marigold) means free time and its
-/// Start button. Nothing else uses it.
+/// - [accent] (sage): the main button, ticks, switches, progress you made.
+/// - [free] (warm amber): free time and the day dial's glow, kept from the
+///   earlier look on purpose (the founder likes the dial, 29 Nov).
+/// - [tintTop]/[tintBottom]/[tintLine]: the one card that matters now (the
+///   frozen design's sage card).
 @immutable
 class AllyColors extends ThemeExtension<AllyColors> {
   /// Behind the app, outside the phone column on wide screens.
@@ -21,15 +24,33 @@ class AllyColors extends ThemeExtension<AllyColors> {
   final Color muted;
   final Color faint;
 
-  /// Marigold: free time only.
+  /// Warm amber: free time and the day dial.
   final Color free;
 
-  /// Marigold that is readable as text on [bg].
+  /// Amber that is readable as text on [bg].
   final Color freeInk;
 
-  /// Text on a marigold fill.
+  /// Text on an amber fill.
   final Color onFree;
   final Color freeSoft;
+
+  /// Sage: the main action, ticks, switches.
+  final Color accent;
+
+  /// Sage readable as text, and the selected tab.
+  final Color accentInk;
+
+  /// Text and icons on a sage fill.
+  final Color onAccent;
+  final Color accentSoft;
+
+  /// The card that matters now: a soft sage wash.
+  final Color tintTop;
+  final Color tintBottom;
+  final Color tintLine;
+
+  /// Under cards in light; nothing in dark.
+  final Color shadow;
 
   /// Ticks only.
   final Color done;
@@ -55,6 +76,14 @@ class AllyColors extends ThemeExtension<AllyColors> {
     required this.freeInk,
     required this.onFree,
     required this.freeSoft,
+    required this.accent,
+    required this.accentInk,
+    required this.onAccent,
+    required this.accentSoft,
+    required this.tintTop,
+    required this.tintBottom,
+    required this.tintLine,
+    required this.shadow,
     required this.done,
     required this.warn,
     required this.warnSoft,
@@ -62,58 +91,74 @@ class AllyColors extends ThemeExtension<AllyColors> {
   });
 
   static const dark = AllyColors(
-    page: Color(0xFF060709),
-    bg: Color(0xFF0D0E12),
-    surface: Color(0xFF15171D),
-    raised: Color(0xFF1E2129),
-    line: Color(0xFF2B2F3A),
-    ink: Color(0xFFF4F2ED),
-    muted: Color(0xFFABAFBA),
-    faint: Color(0xFF7D8290), // design had 757A87, which is 4.4:1 on bg; text needs 4.5
-    free: Color(0xFFFFB23E),
-    freeInk: Color(0xFFFFB23E),
+    page: Color(0xFF0D0C0A),
+    bg: Color(0xFF13120F),
+    surface: Color(0xFF1D1B17),
+    raised: Color(0xFF26231E),
+    line: Color(0xFF2C2924),
+    ink: Color(0xFFF1ECE2),
+    muted: Color(0xFFABA394),
+    faint: Color(0xFF8E8778), // the design's 7C7567 is under 4.5:1 on bg
+    free: Color(0xFFD9A066),
+    freeInk: Color(0xFFE8B46E),
     onFree: Color(0xFF1B1203),
-    freeSoft: Color(0xFF2C2412),
-    done: Color(0xFF5ED49A),
-    warn: Color(0xFFFF9478),
-    warnSoft: Color(0xFF2E1B16),
+    freeSoft: Color(0xFF2A2219),
+    accent: Color(0xFF8DB07A),
+    accentInk: Color(0xFFA9C895),
+    onAccent: Color(0xFF10170C),
+    accentSoft: Color(0xFF242B1F),
+    tintTop: Color(0xFF212720),
+    tintBottom: Color(0xFF1D221B),
+    tintLine: Color(0xFF34402E),
+    shadow: Color(0x00000000),
+    done: Color(0xFF8DB07A),
+    warn: Color(0xFFE39A7B),
+    warnSoft: Color(0xFF2E211B),
     areas: [
-      Color(0xFFFF8255), // orange
-      Color(0xFFA8DB5C), // lime
-      Color(0xFF8C9BFF), // periwinkle
-      Color(0xFFFF7EB6), // pink
-      Color(0xFFE3B58A), // sand
-      Color(0xFFC58BFF), // violet
-      Color(0xFF58D0E8), // cyan
-      Color(0xFF8B909C), // grey
+      Color(0xFF8DB07A), // sage
+      Color(0xFFD9A066), // amber
+      Color(0xFFA79FD6), // lavender
+      Color(0xFFD48A76), // clay
+      Color(0xFF7FB3AC), // teal
+      Color(0xFFD49AAE), // rose
+      Color(0xFFC9B06A), // ochre
+      Color(0xFF9C9486), // stone
     ],
   );
 
   static const light = AllyColors(
-    page: Color(0xFFE4E2DC),
-    bg: Color(0xFFF5F4F0),
-    surface: Color(0xFFFFFFFF),
-    raised: Color(0xFFECEAE4),
-    line: Color(0xFFD9D6CE),
-    ink: Color(0xFF15161A),
-    muted: Color(0xFF50545E),
-    faint: Color(0xFF696D77), // design had 7B7F89, which is 3.6:1 on bg; text needs 4.5
-    free: Color(0xFFF6A823),
-    freeInk: Color(0xFF8F5400),
+    page: Color(0xFFF3EEE4),
+    bg: Color(0xFFF8F4EC),
+    surface: Color(0xFFFFFDF8),
+    raised: Color(0xFFF1ECE2),
+    line: Color(0xFFECE5D8),
+    ink: Color(0xFF29251E),
+    muted: Color(0xFF6E675A),
+    faint: Color(0xFF716A5C), // the design's A29A8C is under 4.5:1 on bg
+    free: Color(0xFFC98A4B),
+    freeInk: Color(0xFF9A5F24),
     onFree: Color(0xFF1B1203),
-    freeSoft: Color(0xFFFBEBCB),
-    done: Color(0xFF17875A),
-    warn: Color(0xFFC4472A),
-    warnSoft: Color(0xFFFBE5DE),
+    freeSoft: Color(0xFFFBEBD0),
+    accent: Color(0xFF5E7A4F),
+    accentInk: Color(0xFF4B653F),
+    onAccent: Color(0xFFFFFFFF),
+    accentSoft: Color(0xFFE5ECDC),
+    tintTop: Color(0xFFEEF2E7),
+    tintBottom: Color(0xFFE6ECDE),
+    tintLine: Color(0xFFDCE5D0),
+    shadow: Color(0x2E3C2D14),
+    done: Color(0xFF5E7A4F),
+    warn: Color(0xFFB4532F),
+    warnSoft: Color(0xFFFBE7DC),
     areas: [
-      Color(0xFFDD5527),
-      Color(0xFF5C9412),
-      Color(0xFF4F5FDD),
-      Color(0xFFD23E86),
-      Color(0xFFA06B32),
-      Color(0xFF8B48DE),
-      Color(0xFF0C8AAB),
-      Color(0xFF6F747E),
+      Color(0xFF5E7A4F), // sage
+      Color(0xFFA86C2C), // amber
+      Color(0xFF7D73B5), // lavender
+      Color(0xFFB5644E), // clay
+      Color(0xFF4F8C85), // teal
+      Color(0xFFB0627C), // rose
+      Color(0xFF85702A), // ochre
+      Color(0xFF857D6F), // stone
     ],
   );
 
@@ -140,6 +185,14 @@ class AllyColors extends ThemeExtension<AllyColors> {
       freeInk: c(freeInk, other.freeInk),
       onFree: c(onFree, other.onFree),
       freeSoft: c(freeSoft, other.freeSoft),
+      accent: c(accent, other.accent),
+      accentInk: c(accentInk, other.accentInk),
+      onAccent: c(onAccent, other.onAccent),
+      accentSoft: c(accentSoft, other.accentSoft),
+      tintTop: c(tintTop, other.tintTop),
+      tintBottom: c(tintBottom, other.tintBottom),
+      tintLine: c(tintLine, other.tintLine),
+      shadow: c(shadow, other.shadow),
       done: c(done, other.done),
       warn: c(warn, other.warn),
       warnSoft: c(warnSoft, other.warnSoft),
@@ -167,18 +220,18 @@ class Sp {
   static const x5 = 24.0;
   static const x6 = 32.0;
 
-  /// Side padding of every screen.
-  static const side = 18.0;
+  /// Side padding of every screen (the frozen design's 20).
+  static const side = 20.0;
 }
 
-/// Corner radii.
+/// Corner radii (the frozen design: cards 22, buttons 14, sheets 28).
 class Rad {
   Rad._();
   static const tag = 8.0;
   static const chip = 14.0;
-  static const button = 17.0;
+  static const button = 14.0;
   static const card = 22.0;
-  static const sheet = 29.0;
+  static const sheet = 28.0;
 }
 
 /// Motion: four durations, two curves, one stagger.

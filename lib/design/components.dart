@@ -98,8 +98,9 @@ class AllyButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.ac;
     final (Color bg, Color fg, Color border) = switch (kind) {
-      AllyButtonKind.main => (c.ink, c.bg, Colors.transparent),
-      AllyButtonKind.free => (c.free, c.onFree, Colors.transparent),
+      // The frozen design: the main action is sage, everywhere (Start included).
+      AllyButtonKind.main => (c.accent, c.onAccent, Colors.transparent),
+      AllyButtonKind.free => (c.accent, c.onAccent, Colors.transparent),
       AllyButtonKind.secondary => (c.surface, c.ink, c.line),
       AllyButtonKind.ghost => (Colors.transparent, c.muted, Colors.transparent),
       AllyButtonKind.danger => (c.warnSoft, c.warn, c.warn),
@@ -135,13 +136,16 @@ class AllyButton extends StatelessWidget {
         child: AnimatedContainer(
           duration: Motion.of(context, Motion.d2),
           curve: Motion.ease,
-          constraints: BoxConstraints(minHeight: ghost ? 44 : 50),
+          constraints: BoxConstraints(minHeight: ghost ? 44 : 48),
           padding: EdgeInsets.symmetric(horizontal: ghost ? 11 : 20),
           alignment: wide ? Alignment.center : null,
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(Rad.button),
             border: Border.all(color: border),
+            boxShadow: strong && kind != AllyButtonKind.danger
+                ? [BoxShadow(color: c.accent.withValues(alpha: 0.35), blurRadius: 14, offset: const Offset(0, 6), spreadRadius: -8)]
+                : null,
           ),
           child: ExcludeSemantics(
             excluding: semanticLabel != null,
@@ -157,10 +161,10 @@ class AllyButton extends StatelessWidget {
 class AllyCard extends StatelessWidget {
   final Widget child;
 
-  /// The free-time card: marigold tint and border.
+  /// The free-time card: the soft sage wash (the frozen design's sage card).
   final bool free;
 
-  /// The one card that matters right now: ink border.
+  /// The one card that matters right now: the same sage wash.
   final bool strong;
   final VoidCallback? onTap;
   final EdgeInsetsGeometry padding;
@@ -171,7 +175,7 @@ class AllyCard extends StatelessWidget {
     this.free = false,
     this.strong = false,
     this.onTap,
-    this.padding = const EdgeInsets.all(Sp.side),
+    this.padding = const EdgeInsets.all(18),
   });
 
   @override
@@ -182,10 +186,13 @@ class AllyCard extends StatelessWidget {
       curve: Motion.ease,
       padding: padding,
       decoration: BoxDecoration(
-        color: free ? c.freeSoft : c.surface,
+        color: free || strong ? null : c.surface,
+        gradient: free || strong
+            ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [c.tintTop, c.tintBottom])
+            : null,
         borderRadius: BorderRadius.circular(Rad.card),
-        border: Border.all(
-            color: free ? c.free : (strong ? c.ink : c.line)),
+        border: Border.all(color: free || strong ? c.tintLine : c.line),
+        boxShadow: [BoxShadow(color: c.shadow, blurRadius: 22, offset: const Offset(0, 8), spreadRadius: -14)],
       ),
       child: child,
     );
@@ -216,16 +223,16 @@ class AllyChip extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 44),
         padding: const EdgeInsets.symmetric(horizontal: 15),
         decoration: BoxDecoration(
-          color: selected ? c.ink : c.surface,
-          borderRadius: BorderRadius.circular(Rad.chip),
-          border: Border.all(color: selected ? c.ink : c.line),
+          color: selected ? c.accent : c.surface,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: selected ? c.accent : c.line),
         ),
         child: Center(
           widthFactor: 1,
           child: Text(label,
               style: AllyType.body(
-                  color: selected ? c.bg : c.ink,
-                  w: selected ? FontWeight.w500 : FontWeight.w400)),
+                  color: selected ? c.onAccent : c.ink,
+                  w: FontWeight.w600)),
         ),
       ),
     );
@@ -251,7 +258,7 @@ class AllySegmented<T> extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-          color: c.raised, borderRadius: BorderRadius.circular(16)),
+          color: c.raised, borderRadius: BorderRadius.circular(999)),
       child: Row(children: [
         for (final e in options.entries)
           Expanded(
@@ -265,7 +272,7 @@ class AllySegmented<T> extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: e.key == value ? c.surface : Colors.transparent,
-                  borderRadius: BorderRadius.circular(13),
+                  borderRadius: BorderRadius.circular(999),
                   border: Border.all(
                       color: e.key == value ? c.line : Colors.transparent),
                 ),
@@ -313,13 +320,12 @@ class AllySwitch extends StatelessWidget {
             child: AnimatedContainer(
               duration: Motion.of(context, Motion.d2),
               curve: Motion.ease,
-              width: 48,
-              height: 29,
-              padding: const EdgeInsets.all(2),
+              width: 44,
+              height: 26,
+              padding: const EdgeInsets.all(3),
               decoration: BoxDecoration(
-                color: value ? c.ink : c.raised,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: value ? c.ink : c.line),
+                color: value ? c.accent : c.line,
+                borderRadius: BorderRadius.circular(13),
               ),
               child: AnimatedAlign(
                 duration: Motion.of(context, Motion.d3),
@@ -327,10 +333,10 @@ class AllySwitch extends StatelessWidget {
                 alignment:
                     value ? Alignment.centerRight : Alignment.centerLeft,
                 child: Container(
-                  width: 22,
-                  height: 22,
-                  decoration: BoxDecoration(
-                      color: value ? c.bg : c.faint, shape: BoxShape.circle),
+                  width: 20,
+                  height: 20,
+                  decoration: const BoxDecoration(
+                      color: Colors.white, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Color(0x33000000), blurRadius: 2, offset: Offset(0, 1))]),
                 ),
               ),
             ),
@@ -341,7 +347,7 @@ class AllySwitch extends StatelessWidget {
   }
 }
 
-/// The round tick. Green is used here and nowhere else.
+/// The round tick: an outline, filled sage when done (the frozen design).
 class AllyCheck extends StatelessWidget {
   final bool done;
   final VoidCallback? onTap;
@@ -371,12 +377,12 @@ class AllyCheck extends StatelessWidget {
             child: AnimatedContainer(
               duration: Motion.of(context, Motion.d2),
               curve: Motion.ease,
-              width: 30,
-              height: 30,
+              width: 26,
+              height: 26,
               decoration: BoxDecoration(
                 color: done ? c.done : Colors.transparent,
                 shape: BoxShape.circle,
-                border: Border.all(color: done ? c.done : c.faint, width: 2),
+                border: Border.all(color: done ? c.done : c.faint, width: 1.6),
               ),
               child: AnimatedScale(
                 scale: done ? 1 : 0.4,
@@ -385,7 +391,7 @@ class AllyCheck extends StatelessWidget {
                 child: AnimatedOpacity(
                   opacity: done ? 1 : 0,
                   duration: Motion.of(context, Motion.d1),
-                  child: Icon(Icons.check_rounded, size: 19, color: c.bg),
+                  child: Icon(Icons.check_rounded, size: 17, color: c.onAccent),
                 ),
               ),
             ),
@@ -482,16 +488,18 @@ class AllyKick extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.ac;
-    final tint = color ?? c.muted;
     return Row(children: [
       Container(
-        width: 26,
-        height: 26,
-        decoration: BoxDecoration(color: tint.withValues(alpha: 0.16), shape: BoxShape.circle),
-        child: Icon(icon, size: 15, color: tint),
+        width: 30,
+        height: 30,
+        decoration: BoxDecoration(
+          color: color == null ? c.accentSoft : color!.withValues(alpha: 0.16),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(icon, size: 17, color: color ?? c.accentInk),
       ),
-      const SizedBox(width: Sp.x2),
-      Expanded(child: Text(text, style: AllyType.eyebrow(color: color ?? c.faint))),
+      const SizedBox(width: 10),
+      Expanded(child: Text(text, style: AllyType.small(color: c.ink, w: FontWeight.w600))),
     ]);
   }
 }
