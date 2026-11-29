@@ -18,6 +18,9 @@ import '../../data/repositories/life_repository.dart';
 import '../api/api_client.dart' show QueuedOfflineException;
 import '../api/api_exception.dart';
 import '../di/service_locator.dart';
+import 'package:ally_device/ally_device.dart';
+
+import '../life/morning_shape.dart';
 import 'moment_backoff.dart';
 import 'moment_tuning.dart';
 
@@ -500,6 +503,11 @@ class NotificationService {
     }
     await MomentTuning.keep(kept);
     final quiet = await QuietTimes.load();
+    // Last night and the battery (morning_shape.dart): the morning follows the real
+    // night, and nothing unasked comes on low battery or battery saver.
+    final events = await AllyDevice.screenEvents(hours: 20);
+    final night = events == null ? null : lastNight(events, now);
+    final holdNow = holdUnasked(await AllyDevice.battery());
     var slot = 0;
     for (final raw in (agenda['items'] as List? ?? const [])) {
       if (raw is! Map || slot >= _agendaSlots || !SetupStore.allows(moments, '${raw['kind']}')) continue;
@@ -512,10 +520,18 @@ class NotificationService {
         if (c.kind == kind) version = MomentTuning.versionFor(c, MomentTuning.weekNo(given), kept);
       }
       // A free-time message may wait a little (a comparison); none comes inside a quiet time.
-      final at = QuietTimes.shift(kind == 'FREE' && version != null ? given.add(Duration(minutes: version)) : given, quiet);
-      if (!at.isAfter(now)) continue;
-      final day = MomentBackoff.dayOf(at);
+      var at = QuietTimes.shift(kind == 'FREE' && version != null ? given.add(Duration(minutes: version)) : given, quiet);
       var title = '${raw['title']}', body = '${raw['body']}';
+      if (kind == 'MORNING') {
+        final shaped = shapeMorning(planned: at, title: title, body: body, night: night, now: now);
+        at = shaped.at;
+        title = shaped.title;
+        body = shaped.body;
+      }
+      if (!at.isAfter(now)) continue;
+      // Low battery: what's unasked in the next 90 minutes waits for the next check.
+      if (holdNow && MomentBackoff.unasked.contains(kind) && at.difference(now) < const Duration(minutes: 90)) continue;
+      final day = MomentBackoff.dayOf(at);
       // The morning message with fewer lines, when that version runs.
       if (kind == 'MORNING' && version != null) {
         body = body.split('\n').take(version).join('\n');
@@ -563,6 +579,8 @@ class NotificationService {
             (raw['actions'] as List? ?? const []).any((a) => a is Map && a['id'] == 'DONE'))
           const AndroidNotificationAction('AG_SMALL', 'Smaller'),
       ];
+      // Running late: "Just water" in one tap (MO3).
+      if (!stoppedNote && kind == 'MORNING' && !title.startsWith('Today:')) actions.add(const AndroidNotificationAction('AG_LATE', 'Running late'));
       // Less typing: answer the morning and due messages in words, right there.
       if (!stoppedNote && kind != 'FREE' && actions.length < 3) actions.add(_tellAction);
       await _schedule(
@@ -577,6 +595,8 @@ class NotificationService {
               importance: Importance.high,
               priority: Priority.high,
               styleInformation: const BigTextStyleInformation(''),
+              // Plan names stay off a lock screen set to hide sensitive content.
+              visibility: NotificationVisibility.private,
               actions: actions.isEmpty ? null : actions),
           iOS: const DarwinNotificationDetails(),
         ),
@@ -771,6 +791,15 @@ class NotificationService {
             ),
             payload: r.payload,
           );
+          return true;
+        case 'AG_LATE':
+          await _plugin.show(
+              r.id ?? agendaBase,
+              'Just water',
+              'Water, and go. The rest can wait; nothing is lost.',
+              NotificationDetails(
+                  android: AndroidNotificationDetails(_agendaChannel.channelId, _agendaChannel.channelName,
+                      channelDescription: _agendaChannel.channelDescription, color: _tint, timeoutAfter: 20000)));
           return true;
         case 'AG_REST':
           await _plugin.show(

@@ -19,6 +19,7 @@ class LocalData {
     'ally_moment_switches_v1', // SetupStore.switchesKey: switches changed in You
     'ally_moment_backoff_v1', // MomentBackoff.key: which messages were answered
     'ally_bedtime_target_v1', // DayLearning.targetKey: where bedtime is moving to
+    'ally_app_lock_v1', // AppLock.key: a new person on this phone starts unlocked
     'ally_quiet_times_v1', // QuietTimes.key: times messages wait
     'ally_wake_target_v1', // DayLearning.wakeTargetKey: wake moving with bedtime
     'ally_moment_tuning_v1', // MomentTuning.key: versions of messages kept

@@ -1,0 +1,19 @@
+name: ally_device
+description: "Ally's phone readings that also work in the background: screen on and off times, and the battery."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.12.2
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: ally.device
+        pluginClass: AllyDevicePlugin

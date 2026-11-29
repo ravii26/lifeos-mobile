@@ -32,6 +32,7 @@ import 'memories_page.dart';
 import '../life/life_page.dart';
 import 'day_learning_page.dart';
 import 'moments_page.dart';
+import 'app_lock_page.dart';
 import 'private_page.dart';
 import 'reels_page.dart';
 import 'reminders_page.dart';
@@ -217,6 +218,7 @@ class _YouTabState extends State<YouTab> {
     final things = [
       _Entry(Icons.view_agenda_outlined, 'Your life', 'Your picture, trying, ideas, rules, wins', () => _push(LifePage(repo: _repo))),
       _Entry(Icons.lock_outline_rounded, 'Private', 'Writing and recordings, only on this phone', () => _push(const PrivatePage())),
+      _Entry(Icons.fingerprint_rounded, 'App lock', 'Ask for your phone’s lock when Ally opens', () => _push(const AppLockPage())),
       _Entry(Icons.post_add_rounded, 'Give Ally something', 'Words or a document, about anything', () => _push(GiveScreen(repo: _repo))),
       _Entry(Icons.inventory_2_outlined, 'What Ally keeps', 'What you gave it, by part of life', () => _push(KeptScreen(repo: _repo))),
       _Entry(Icons.menu_book_outlined, 'Library', 'Notes, people, saved links', () => _push(LibraryPage(repo: _repo))),

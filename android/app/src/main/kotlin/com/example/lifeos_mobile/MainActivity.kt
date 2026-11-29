@@ -1,6 +1,7 @@
 package com.example.lifeos_mobile
 
 import android.app.Activity
+import android.app.KeyguardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -21,10 +22,17 @@ import java.util.Locale
 class MainActivity : FlutterActivity() {
     // The PDF chooser's answer goes back here.
     private var pdfResult: MethodChannel.Result? = null
+    // The app lock's answer goes back here.
+    private var lockResult: MethodChannel.Result? = null
     private var health: HealthChannel? = null
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (health?.onResult(requestCode, resultCode, data) == true) return
+        if (requestCode == CONFIRM_LOCK) {
+            lockResult?.success(resultCode == Activity.RESULT_OK)
+            lockResult = null
+            return
+        }
         if (requestCode != PICK_PDF) return super.onActivityResult(requestCode, resultCode, data)
         val result = pdfResult ?: return
         pdfResult = null
@@ -63,6 +71,22 @@ class MainActivity : FlutterActivity() {
                     result.success(ok || tryStart(appDetails()))
                 }
                 "openAppSettings" -> result.success(tryStart(appDetails()))
+                // App lock: the phone's own lock screen (PIN, pattern, fingerprint).
+                "lockAvailable" -> result.success((getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager).isDeviceSecure)
+                "confirmLock" -> {
+                    val km = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+                    @Suppress("DEPRECATION")
+                    val intent = if (km.isDeviceSecure) km.createConfirmDeviceCredentialIntent("Ally", "Unlock to open Ally") else null
+                    if (intent == null) return@setMethodCallHandler result.success(true)
+                    lockResult?.success(false)
+                    lockResult = result
+                    try {
+                        startActivityForResult(intent, CONFIRM_LOCK)
+                    } catch (e: Exception) {
+                        lockResult = null
+                        result.success(true)
+                    }
+                }
                 else -> result.notImplemented()
             }
         }
@@ -109,6 +133,7 @@ class MainActivity : FlutterActivity() {
 
     companion object {
         private const val PICK_PDF = 4711
+        private const val CONFIRM_LOCK = 4733
     }
 
     private fun appDetails() = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))

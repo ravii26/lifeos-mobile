@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'core/life/app_lock.dart';
 import 'core/api/api_client.dart';
 import 'core/deeplink/deep_link_service.dart';
 import 'core/di/service_locator.dart';
@@ -153,7 +154,7 @@ class _Root extends StatelessWidget {
     return BlocBuilder<AuthBloc, AuthState>(
       builder: (context, state) {
         return switch (state.status) {
-          AuthStatus.authenticated => FirstRunGate(key: ValueKey(state.user!.id), user: state.user!, child: HomeShell(user: state.user!)),
+          AuthStatus.authenticated => AppLockGate(child: FirstRunGate(key: ValueKey(state.user!.id), user: state.user!, child: HomeShell(user: state.user!))),
           AuthStatus.unauthenticated ||
           AuthStatus.authenticating =>
             const WelcomeScreen(),
