@@ -58,7 +58,7 @@ class _ToSortCardState extends State<ToSortCard> {
     final n = _items.length;
     return AllyCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('TO SORT', style: AllyType.eyebrow(color: c.faint)),
+        Text('To sort', style: AllyType.eyebrow(color: c.faint)),
         const SizedBox(height: Sp.x1),
         Text(n == 1 ? 'One thing has no area yet' : '$n things have no area yet', style: AllyType.h2(color: c.ink)),
         const SizedBox(height: Sp.x1),

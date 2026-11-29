@@ -9,7 +9,7 @@ import 'package:lifeos_mobile/features/life/try_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // An invented shop owner: nothing about gym, study or the founder.
-Map<String, dynamic> _life({bool ready = false, bool idea = false, bool still = true}) => {
+Map<String, dynamic> _life({bool rare = false, bool ready = false, bool idea = false, bool still = true}) => {
       'vision': {'id': 'v', 'text': 'A second shop by 2028'},
       'areas': [
         {'id': 'a', 'name': 'Shop', 'mode': 'PUSH', 'status': 'Moved on 3 days this week', 'progressLine': null, 'latest': 'Yesterday: Raj paid 500', 'value': 0.7},
@@ -29,17 +29,18 @@ Map<String, dynamic> _life({bool ready = false, bool idea = false, bool still = 
       ],
       'stillWant': still ? [{'id': 'g1', 'title': 'Learn accounting', 'areaName': 'Shop'}] : [],
       'fading': [],
+      'rare': rare ? [{'id': 'h9', 'title': 'Evening stretch', 'line': 'Evening stretch has found little room since you added it. Keep it, or let it go for now?'}] : [],
       'lighter': null,
     };
 
 class _Repo implements LifeRepository {
   final List<String> calls = [];
-  bool ready = false, idea = false, still = true, offline = false;
+  bool ready = false, idea = false, still = true, offline = false, rare = false;
 
   @override
   Future<Map<String, dynamic>> life() async {
     if (offline) throw const ApiException('No connection');
-    return _life(ready: ready, idea: idea, still: still);
+    return _life(ready: ready, idea: idea, still: still, rare: rare);
   }
 
   @override
@@ -47,6 +48,13 @@ class _Repo implements LifeRepository {
     calls.add('still:$goalId:$choice');
     still = false;
     return {'message': 'Kept: Learn accounting.', 'activityId': null};
+  }
+
+  @override
+  Future<Map<String, dynamic>> rareRoutine(String habitId, String choice) async {
+    calls.add('rare:$habitId:$choice');
+    rare = false;
+    return {'message': 'Let go of Evening stretch for now. Add it again any time.', 'activityId': 'act-9'};
   }
 
   @override
@@ -128,6 +136,20 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     expect(repo.calls, contains('still:g1:KEEP'));
     expect(find.text('Still want this?'), findsNothing);
+    await t.pump(const Duration(seconds: 8));
+  });
+
+  testWidgets('a new routine that found little room: asked once, keep or let it go (RC7)', (t) async {
+    await _size(t, size: const Size(360, 2400));
+    final repo = _Repo()
+      ..rare = true
+      ..still = false;
+    await _open(t, repo);
+    expect(find.text('Keep Evening stretch?'), findsOneWidget);
+    await t.tap(find.text('Let it go for now'));
+    await t.pump(const Duration(seconds: 1));
+    expect(repo.calls, contains('rare:h9:LET_GO'));
+    expect(find.text('Keep Evening stretch?'), findsNothing);
     await t.pump(const Duration(seconds: 8));
   });
 

@@ -61,15 +61,19 @@ class AllyType {
           height: 1.4,
           color: color);
 
-  /// Section label, in capitals.
+  /// A small label above a group or a card ("Today", "Free at 18:30").
+  /// Sentence case, never capitals (the frozen design's caption).
   static TextStyle eyebrow({Color? color}) => TextStyle(
       fontFamily: textFamily,
-      fontSize: 12,
+      fontSize: 13,
       fontWeight: FontWeight.w600,
       fontVariations: _wght(FontWeight.w600),
-      letterSpacing: 12 * 0.09,
-      height: 1.3,
+      height: 1.25,
       color: color);
+
+  /// A section heading inside a page ("Today", "Your life", "Kept alive").
+  static TextStyle h3({Color? color}) =>
+      _display(17, FontWeight.w700, -0.01, 1.3, color);
 
   /// Times and durations, so columns line up.
   static TextStyle num({Color? color, double size = 14}) => TextStyle(

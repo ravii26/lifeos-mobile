@@ -98,7 +98,7 @@ class _NewRoutineScreenState extends State<NewRoutineScreen> {
               ]),
             ),
           ] else ...[
-            Text('WHAT', style: AllyType.eyebrow(color: c.faint)),
+            Text('What', style: AllyType.eyebrow(color: c.faint)),
             const SizedBox(height: Sp.x2),
             TextField(
               controller: _title,
@@ -110,7 +110,7 @@ class _NewRoutineScreenState extends State<NewRoutineScreen> {
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: Sp.x4),
-            Text('AREA', style: AllyType.eyebrow(color: c.faint)),
+            Text('Area', style: AllyType.eyebrow(color: c.faint)),
             const SizedBox(height: Sp.x2),
             Wrap(spacing: Sp.x2, runSpacing: Sp.x2, children: [
               for (final (id, name) in widget.areas)
@@ -119,7 +119,7 @@ class _NewRoutineScreenState extends State<NewRoutineScreen> {
             const SizedBox(height: Sp.x4),
             RoutineWhenEditor(value: _when, onChanged: (v) => setState(() => _when = v)),
             const SizedBox(height: Sp.x4),
-            Text('SMALLER VERSION', style: AllyType.eyebrow(color: c.faint)),
+            Text('Smaller version', style: AllyType.eyebrow(color: c.faint)),
             const SizedBox(height: Sp.x2),
             TextField(
               controller: _smaller,
@@ -129,7 +129,7 @@ class _NewRoutineScreenState extends State<NewRoutineScreen> {
               decoration: const InputDecoration(hintText: 'For a hard day, e.g. "read one page"', counterText: ''),
             ),
             const SizedBox(height: Sp.x4),
-            Text('REMINDER', style: AllyType.eyebrow(color: c.faint)),
+            Text('Reminder', style: AllyType.eyebrow(color: c.faint)),
             const SizedBox(height: Sp.x2),
             Row(children: [
               Expanded(child: Text(_reminder == null ? 'No reminder' : _reminder!.format(context), style: AllyType.body(color: c.ink))),

@@ -124,7 +124,9 @@ void main() {
     await _size(t);
     await t.pumpWidget(MaterialApp(home: Scaffold(body: AreasHomeScreen(repo: _Repo()))));
     await t.pump(const Duration(seconds: 2));
-    expect(find.text('Your areas'), findsOneWidget);
+    expect(find.text('Life'), findsOneWidget);
+    expect(find.text('In focus'), findsOneWidget);
+    expect(find.text('Kept alive'), findsOneWidget);
     for (final s in ['Work', 'Health', 'Learning', 'Side project', 'Push', 'Maintain', 'Explore', 'Rest']) {
       expect(find.text(s), findsOneWidget, reason: s);
     }

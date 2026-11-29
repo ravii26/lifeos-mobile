@@ -193,7 +193,7 @@ class _GiveScreenState extends State<GiveScreen> {
             // When: days for a plan, a time for a plan or to-do, a date for anything dated.
             if (kind == 'PLAN') ...[
               const SizedBox(height: Sp.x4),
-              Text('ON THESE DAYS', style: AllyType.eyebrow(color: ctx.ac.faint)),
+              Text('On these days', style: AllyType.eyebrow(color: ctx.ac.faint)),
               const SizedBox(height: Sp.x2),
               Wrap(spacing: Sp.x2, runSpacing: Sp.x2, children: [
                 for (final d in dayNames.entries)

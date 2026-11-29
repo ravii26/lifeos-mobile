@@ -103,7 +103,7 @@ class _DecideScreenState extends State<DecideScreen> {
         const SizedBox(height: Sp.x1),
         Text('Two options. Ally suggests one, says why, and checks in later.', style: AllyType.body(color: c.muted)),
         const SizedBox(height: Sp.x5),
-        Text('OPTION A', style: AllyType.eyebrow(color: c.faint)),
+        Text('Option A', style: AllyType.eyebrow(color: c.faint)),
         const SizedBox(height: Sp.x1),
         TextField(
           controller: _a,
@@ -114,7 +114,7 @@ class _DecideScreenState extends State<DecideScreen> {
           onChanged: (_) => setState(() => _answer = null),
         ),
         const SizedBox(height: Sp.x3),
-        Text('OPTION B', style: AllyType.eyebrow(color: c.faint)),
+        Text('Option B', style: AllyType.eyebrow(color: c.faint)),
         const SizedBox(height: Sp.x1),
         TextField(
           controller: _b,
@@ -125,7 +125,7 @@ class _DecideScreenState extends State<DecideScreen> {
           onChanged: (_) => setState(() => _answer = null),
         ),
         const SizedBox(height: Sp.x4),
-        Text('WHAT MAKES IT HARD? (OPTIONAL)', style: AllyType.eyebrow(color: c.faint)),
+        Text('What makes it hard? (optional)', style: AllyType.eyebrow(color: c.faint)),
         const SizedBox(height: Sp.x2),
         Wrap(spacing: Sp.x2, runSpacing: Sp.x2, children: [
           for (final (key, label) in _hard)
@@ -157,13 +157,13 @@ class _DecideScreenState extends State<DecideScreen> {
       AllyCard(
         strong: true,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(pick == 'EITHER' ? 'ALLY SAYS' : 'ALLY SUGGESTS', style: AllyType.eyebrow(color: c.faint)),
+          Text(pick == 'EITHER' ? 'Ally says' : 'Ally suggests', style: AllyType.eyebrow(color: c.faint)),
           const SizedBox(height: Sp.x1),
           Text(headline, style: AllyType.h2(color: c.ink)),
           const SizedBox(height: Sp.x2),
           Text(asString(ans['why']), style: AllyType.body(color: c.muted)),
           const SizedBox(height: Sp.x3),
-          Text('FIRST STEP', style: AllyType.eyebrow(color: c.faint)),
+          Text('First step', style: AllyType.eyebrow(color: c.faint)),
           const SizedBox(height: Sp.x1),
           Text(asString(ans['firstStep']), style: AllyType.body(color: c.ink)),
           const SizedBox(height: Sp.x2),

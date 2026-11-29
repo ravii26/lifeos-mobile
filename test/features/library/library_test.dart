@@ -160,9 +160,9 @@ void main() {
     expect(find.text('Asha'), findsOneWidget);
     expect(find.text('Last spoke 8 days ago · Birthday 3 Feb'), findsOneWidget);
     await _tap(t, find.text('Saved'));
-    expect(find.text('WAITING FOR A DECISION'), findsOneWidget);
-    expect(find.text('TO WATCH'), findsOneWidget);
-    expect(find.text('FOR A LOW DAY'), findsOneWidget);
+    expect(find.text('Waiting for a decision'), findsOneWidget);
+    expect(find.text('To watch'), findsOneWidget);
+    expect(find.text('For a low day'), findsOneWidget);
   });
 
   testWidgets('a list ticks; a note can be deleted with Undo', (t) async {
@@ -193,7 +193,7 @@ void main() {
     final repo = _Repo();
     String? opened;
     await _open(t, PersonPage(person: _notes()[3], repo: repo, clock: () => _now, open: (_, url) => opened = url));
-    expect(find.text('THINGS THEY TOLD YOU'), findsOneWidget);
+    expect(find.text('Things they told you'), findsOneWidget);
     expect(find.text('Started a new job in October'), findsOneWidget);
     await _tap(t, find.text('Call'));
     expect(opened, 'tel:+919876543210');
@@ -231,7 +231,7 @@ void main() {
       expect(repo.calls, ['create:https://youtu.be/x']);
       expect(find.text('Why are you saving this?'), findsOneWidget);
       await _tap(t, find.text('To do something with it'));
-      expect(find.text('ONE STEP FROM THIS'), findsOneWidget);
+      expect(find.text('One step from this'), findsOneWidget);
       expect(find.text('Solve 2 binary-search problems'), findsOneWidget);
       await _tap(t, find.text('Add this step'));
       expect(repo.calls.last, 'decide:s9:ACTION:Solve 2 binary-search problems');

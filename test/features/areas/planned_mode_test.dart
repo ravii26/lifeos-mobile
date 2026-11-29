@@ -133,7 +133,7 @@ void main() {
   testWidgets('Try it: the first step, at most 15 minutes, and done counts', (t) async {
     final repo = await _open(t, _Repo()..reworked = true);
     await _tap(t, find.text('Try it'));
-    expect(find.text('STUDY · 15 MIN'), findsOneWidget);
+    expect(find.text('Study · 15 min'), findsOneWidget);
     await _tap(t, find.text('Done'));
     expect(repo.calls, contains('respond:TASK:s1:DONE'));
     await t.pump(const Duration(seconds: 5));

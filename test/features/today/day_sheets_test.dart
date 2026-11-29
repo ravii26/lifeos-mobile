@@ -119,8 +119,8 @@ void main() {
     await _tap(t, find.text("I'm feeling…"));
     await _tap(t, find.text("Can't start"));
     await _tap(t, find.text('Start two minutes'));
-    expect(find.text('TASK · 2 MIN'), findsNothing);
-    expect(find.textContaining('2 MIN'), findsOneWidget);
+    expect(find.text('Task · 2 min'), findsNothing);
+    expect(find.text('2 min'), findsOneWidget);
   });
 
   testWidgets('a different day: travelling for a few days, shown on Today, back to normal with Undo', (t) async {

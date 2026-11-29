@@ -439,7 +439,7 @@ class _FocusSessionScreenState extends State<FocusSessionScreen> with SingleTick
     if (_last == null && _stoppedAt == null) return null;
     return AllyCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('LAST TIME', style: AllyType.eyebrow(color: c.faint)),
+        Text('Last time', style: AllyType.eyebrow(color: c.faint)),
         const SizedBox(height: Sp.x1),
         if (_last != null) Text(_last!, style: AllyType.body(color: c.ink)),
         if (_stoppedAt != null) Text('You stopped at: $_stoppedAt', style: AllyType.body(color: c.muted)),
@@ -472,7 +472,7 @@ class _FocusSessionScreenState extends State<FocusSessionScreen> with SingleTick
     final part = b?.goal ?? widget.areaName;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(
-        [if (widget.areaName != null) widget.areaName!, _small ? '2 min' : '${widget.minutes} min'].join(' · ').toUpperCase(),
+        [if (widget.areaName != null) widget.areaName!, _small ? '2 min' : '${widget.minutes} min'].join(' · '),
         style: AllyType.eyebrow(color: c.faint),
       ),
       const SizedBox(height: Sp.x2),
@@ -491,10 +491,10 @@ class _FocusSessionScreenState extends State<FocusSessionScreen> with SingleTick
         const AllySkeleton(height: 140, radius: Rad.card)
       else ...[
         if (!_small) ...[
-          _card(c, 'HOW TO BEGIN', b.begin),
+          _card(c, 'How to begin', b.begin),
           const SizedBox(height: Sp.x3),
         ],
-        _card(c, 'DONE LOOKS LIKE', _small ? 'Just that. Two minutes on it counts.' : b.done),
+        _card(c, 'Done looks like', _small ? 'Just that. Two minutes on it counts.' : b.done),
       ],
       const SizedBox(height: Sp.x4),
       if (_showTimer)
@@ -574,7 +574,7 @@ class _FocusSessionScreenState extends State<FocusSessionScreen> with SingleTick
                 children: [
                   Column(children: [
                     Text(
-                      [if (widget.areaName != null) widget.areaName!, '${widget.minutes} min'].join(' · ').toUpperCase(),
+                      [if (widget.areaName != null) widget.areaName!, '${widget.minutes} min'].join(' · '),
                       textAlign: TextAlign.center,
                       style: AllyType.eyebrow(color: c.faint),
                     ),

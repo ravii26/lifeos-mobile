@@ -20,6 +20,8 @@ import '../api/api_exception.dart';
 import '../di/service_locator.dart';
 import 'package:ally_device/ally_device.dart';
 
+import '../life/alarm.dart' show openAlarm;
+import '../life/late_alarm.dart';
 import '../life/morning_shape.dart';
 import 'moment_backoff.dart';
 import 'moment_tuning.dart';
@@ -57,6 +59,10 @@ class NotificationService {
 
   /// The card while something they started is running (plan L5, the general session card).
   static const sessionId = 9004;
+
+  /// Still on the phone late with an alarm set (late_alarm.dart, WK6): once a night.
+  static const lateAlarmId = 9005;
+  static const _prefsLateAlarm = 'ally_late_alarm_v1';
 
   /// What Ally says on its own (ADR 0027): briefing, slot nudges, wrap-up,
   /// Sunday review. 9100-9119, rescheduled whole from the server's agenda.
@@ -508,6 +514,7 @@ class NotificationService {
     final events = await AllyDevice.screenEvents(hours: 20);
     final night = events == null ? null : lastNight(events, now);
     final holdNow = holdUnasked(await AllyDevice.battery());
+    await _maybeLateAlarm(now, events);
     var slot = 0;
     for (final raw in (agenda['items'] as List? ?? const [])) {
       if (raw is! Map || slot >= _agendaSlots || !SetupStore.allows(moments, '${raw['kind']}')) continue;
@@ -614,6 +621,48 @@ class NotificationService {
     await MomentBackoff.save(backoff);
   }
 
+  /// After midnight, still on the phone, with an alarm that leaves little
+  /// sleep: one line, once a night. Never changes the alarm (WK6).
+  Future<void> _maybeLateAlarm(DateTime now, List<(DateTime, bool)>? events) async {
+    try {
+      final night = '${now.year}-${now.month}-${now.day}';
+      if (await _readPref(_prefsLateAlarm) == night) return;
+      final a = lateAlarm(now: now, alarm: await AllyDevice.nextAlarm(), screenOn: screenOnNow(events, now));
+      if (a == null) return;
+      await _writePref(_prefsLateAlarm, night);
+      await _plugin.show(
+        lateAlarmId,
+        a.title,
+        a.body,
+        NotificationDetails(
+          android: AndroidNotificationDetails(_agendaChannel.channelId, _agendaChannel.channelName,
+              color: _tint,
+              channelDescription: _agendaChannel.channelDescription,
+              importance: Importance.defaultImportance,
+              priority: Priority.defaultPriority,
+              silent: true,
+              visibility: NotificationVisibility.private,
+              actions: [
+                const AndroidNotificationAction('AL_KEEP', 'Keep'),
+                AndroidNotificationAction('AL_LATER', 'Set ${a.later.hour}:${a.later.minute.toString().padLeft(2, '0')}', showsUserInterface: true),
+              ]),
+        ),
+        payload: jsonEncode({'k': 'LATE_ALARM', 'h': a.later.hour, 'm': a.later.minute}),
+      );
+    } catch (_) {
+      // Never in the way of the rest of the agenda.
+    }
+  }
+
+  /// "Set 8:30" on the late-alarm line: the phone's clock opens with it filled in.
+  static void _openLaterAlarm(String? payload) {
+    try {
+      final p = jsonDecode(payload ?? '{}') as Map;
+      final h = p['h'], m = p['m'];
+      if (h is int && m is int) openAlarm(h, m).ignore();
+    } catch (_) {}
+  }
+
   /// The app was opened by tapping a notification: its kind, once.
   Future<String?> launchKind() async {
     if (kIsWeb || !await _whenReady()) return null;
@@ -622,6 +671,7 @@ class NotificationService {
     final r = d!.notificationResponse;
     await _noteAnswered(r?.payload);
     if (r?.actionId == 'AG_START') _requestStart(r!.payload);
+    if (r?.actionId == 'AL_LATER') _openLaterAlarm(r!.payload);
     return _kindOf(r?.payload);
   }
 
@@ -924,6 +974,8 @@ class NotificationService {
   }
 
   Future<void> _onResponse(NotificationResponse r) async {
+    if (r.actionId == 'AL_LATER') return _openLaterAlarm(r.payload);
+    if (r.actionId == 'AL_KEEP') return;
     if (r.actionId == null) {
       await _noteAnswered(r.payload);
       final kind = _kindOf(r.payload);

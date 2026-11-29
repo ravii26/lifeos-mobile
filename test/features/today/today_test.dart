@@ -223,7 +223,7 @@ void main() {
   testWidgets('in free time: says so, and Start is the free-time button', (t) async {
     await _open(t, at: DateTime(2026, 11, 16, 19));
     expect(find.text('Good evening, Sam'), findsOneWidget);
-    expect(find.text('FREE NOW'), findsOneWidget);
+    expect(find.text('Free now'), findsOneWidget);
     expect(find.text('2h'), findsOneWidget);
     expect(find.text('Draft the proposal outline'), findsOneWidget);
     expect(find.text('Call the bank'), findsOneWidget);
@@ -233,8 +233,8 @@ void main() {
 
   testWidgets('at work: shows when free time starts', (t) async {
     await _open(t, at: DateTime(2026, 11, 16, 14));
-    expect(find.text('FREE AT 18:30'), findsOneWidget);
-    expect(find.text('FREE NOW'), findsNothing);
+    expect(find.text('Free at 18:30'), findsOneWidget);
+    expect(find.text('Free now'), findsNothing);
     expect(t.takeException(), isNull);
   });
 

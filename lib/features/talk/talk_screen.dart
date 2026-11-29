@@ -99,6 +99,7 @@ class _TalkScreenState extends State<TalkScreen> {
     });
     talkPrefill.addListener(_prefill);
     starterRequest.addListener(_starter);
+    talkListenRequest.addListener(_listenFromNow);
     _input.addListener(() => setState(() {}));
     _prefill();
     _starter();
@@ -108,6 +109,7 @@ class _TalkScreenState extends State<TalkScreen> {
   void dispose() {
     talkPrefill.removeListener(_prefill);
     starterRequest.removeListener(_starter);
+    talkListenRequest.removeListener(_listenFromNow);
     final hf = _hf;
     if (hf != null) {
       hf.removeListener(_onHandsFree);
@@ -128,6 +130,14 @@ class _TalkScreenState extends State<TalkScreen> {
     _input.text = t;
     _input.selection = TextSelection.collapsed(offset: t.length);
     _focus.requestFocus();
+  }
+
+  /// The mic on Now's capture bar: start listening once Talk is showing.
+  void _listenFromNow() {
+    if (!mounted || _listening) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_listening) _listen();
+    });
   }
 
   void _starter() {

@@ -228,7 +228,7 @@ class _SaveFlowState extends State<SaveFlow> {
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       AllyCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('SAVED', style: AllyType.eyebrow(color: c.faint)),
+          Text('Saved', style: AllyType.eyebrow(color: c.faint)),
           const SizedBox(height: Sp.x1),
           Text(_title, maxLines: 3, overflow: TextOverflow.ellipsis, style: AllyType.body(color: c.ink, w: FontWeight.w600)),
           if (_meta != null) Text(_meta!, style: AllyType.small(color: c.faint)),
@@ -272,7 +272,7 @@ class _SaveFlowState extends State<SaveFlow> {
         AllyCard(
           strong: true,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('ONE STEP FROM THIS', style: AllyType.eyebrow(color: c.faint)),
+            Text('One step from this', style: AllyType.eyebrow(color: c.faint)),
             const SizedBox(height: Sp.x1),
             Text(_step!.action, style: AllyType.h2(color: c.ink)),
             if (_step!.minimum.isNotEmpty) ...[

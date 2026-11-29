@@ -195,7 +195,7 @@ class _RoutinePageState extends State<RoutinePage> {
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('TODAY', style: AllyType.eyebrow(color: c.faint)),
+              Text('Today', style: AllyType.eyebrow(color: c.faint)),
               const SizedBox(height: Sp.x1),
               Text(h.todayDone ? 'Done' : 'Not yet', style: AllyType.h2(color: c.ink)),
             ]),
@@ -205,7 +205,7 @@ class _RoutinePageState extends State<RoutinePage> {
       ),
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Wrap(alignment: WrapAlignment.spaceBetween, spacing: Sp.x2, runSpacing: Sp.x1, children: [
-          Text('LAST 4 WEEKS', style: AllyType.eyebrow(color: c.faint)),
+          Text('Last 4 weeks', style: AllyType.eyebrow(color: c.faint)),
           Text(lastDaysWords(h.history), style: AllyType.small(color: c.faint)),
         ]),
         const SizedBox(height: Sp.x2),

@@ -123,7 +123,7 @@ void main() {
     await _open(t, _Repo());
     await t.ensureVisible(find.text('Weight'));
     await t.pump(const Duration(seconds: 1));
-    expect(find.text('TRACKED NUMBER'), findsOneWidget);
+    expect(find.text('Tracked number'), findsOneWidget);
     expect(find.text('79.5 kg now · goal 75 kg'), findsOneWidget);
     expect(find.text('36%'), findsOneWidget);
     expect(find.byType(TrendLine), findsOneWidget);
@@ -182,7 +182,7 @@ void main() {
     await _open(t, _Repo()
       ..withNumber = false
       ..areaMode = 'REST');
-    expect(find.text('TRACKED NUMBER'), findsNothing);
+    expect(find.text('Tracked number'), findsNothing);
     expect(find.text('Track a number'), findsNothing);
   });
 

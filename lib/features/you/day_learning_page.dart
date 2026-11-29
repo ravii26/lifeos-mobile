@@ -163,7 +163,7 @@ class _DayLearningPageState extends State<DayLearningPage> with WidgetsBindingOb
             else
               AllyCard(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Text('YOUR LAST ${learned.nights} NIGHTS', style: AllyType.eyebrow(color: c.faint)),
+                  Text('Your last ${learned.nights} nights', style: AllyType.eyebrow(color: c.faint)),
                   const SizedBox(height: Sp.x2),
                   Text('You usually sleep around ${clockOf(learned.sleep)} and wake around ${clockOf(learned.wake)}.', style: AllyType.body(color: c.ink)),
                   if (saved != null) ...[
@@ -178,7 +178,7 @@ class _DayLearningPageState extends State<DayLearningPage> with WidgetsBindingOb
               ),
             AllyCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text('BEDTIME, A LITTLE EARLIER', style: AllyType.eyebrow(color: c.faint)),
+                Text('Bedtime, a little earlier', style: AllyType.eyebrow(color: c.faint)),
                 const SizedBox(height: Sp.x2),
                 Text(
                   _target == null

@@ -101,8 +101,8 @@ class _AllyWorksPageState extends State<AllyWorksPage> {
     error: _f == null ? _error : null,
     onRetry: _load,
     children: (themed, c) => [
-      _group(themed, c, 'WHAT SHOULD ALLY HELP WITH MOST?', _focus, _f, (v) => _set(themed, focus: v)),
-      _group(themed, c, 'HOW SHOULD ALLY TALK TO YOU?', _tone, _t, (v) => _set(themed, tone: v)),
+      _group(themed, c, 'What should Ally help with most?', _focus, _f, (v) => _set(themed, focus: v)),
+      _group(themed, c, 'How should Ally talk to you?', _tone, _t, (v) => _set(themed, tone: v)),
     ],
   );
 

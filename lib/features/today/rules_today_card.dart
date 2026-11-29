@@ -71,7 +71,7 @@ class _RulesTodayCardState extends State<RulesTodayCard> {
           padding: const EdgeInsets.only(bottom: Sp.x2),
           child: AllyCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('FOR ${asString(r['because']).toUpperCase()}', maxLines: 2, overflow: TextOverflow.ellipsis, style: AllyType.eyebrow(color: c.faint)),
+              Text('For ${asString(r['because'])}', maxLines: 2, overflow: TextOverflow.ellipsis, style: AllyType.eyebrow(color: c.faint)),
               const SizedBox(height: Sp.x1),
               Text(asString(r['title']), style: AllyType.h2(color: c.ink)),
               const SizedBox(height: Sp.x2),

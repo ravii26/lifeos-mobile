@@ -134,9 +134,9 @@ class _WeekScreenState extends State<WeekScreen> {
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(d.label.toUpperCase(), style: AllyType.eyebrow(color: c.faint)),
+          Text('Your week', style: AllyType.h1(color: c.ink)),
           const SizedBox(height: Sp.x1),
-          Text('This week', style: AllyType.h1(color: c.ink)),
+          Text(d.label, style: AllyType.body(color: c.muted)),
         ],
       ),
       if (d.story.isNotEmpty) _story(c, d.story),
@@ -168,7 +168,7 @@ class _WeekScreenState extends State<WeekScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('${day.label.toUpperCase()}${day.key == d.todayKey ? ' · TODAY' : ''}', style: AllyType.eyebrow(color: c.faint)),
+        Text('${day.label}${day.key == d.todayKey ? ' · Today' : ''}', style: AllyType.eyebrow(color: c.faint)),
         const SizedBox(height: Sp.x2),
         if (rows.isEmpty)
           Text(
@@ -235,7 +235,7 @@ class _WeekScreenState extends State<WeekScreen> {
       Row(
         children: [
           Expanded(
-            child: Text('ROUTINES · THIS WEEK', style: AllyType.eyebrow(color: c.faint)),
+            child: Text('Routines · This week', style: AllyType.eyebrow(color: c.faint)),
           ),
           AllyButton('Routine', kind: AllyButtonKind.ghost, icon: Icons.add_rounded, onPressed: () => _newRoutine(d)),
         ],
@@ -308,7 +308,7 @@ class _WeekScreenState extends State<WeekScreen> {
   Widget _timePerArea(AllyColors c, WeekData d, List<WeekArea> areas) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text('TIME PER AREA', style: AllyType.eyebrow(color: c.faint)),
+      Text('Time per area', style: AllyType.eyebrow(color: c.faint)),
       const SizedBox(height: Sp.x2),
       AllyCard(
         padding: const EdgeInsets.symmetric(horizontal: Sp.x4, vertical: Sp.x2),
@@ -351,7 +351,7 @@ class _WeekScreenState extends State<WeekScreen> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('YOUR WEEK, IN WORDS', style: AllyType.eyebrow(color: c.faint)),
+        Text('Your week, in words', style: AllyType.eyebrow(color: c.faint)),
         const SizedBox(height: Sp.x2),
         for (final l in lines)
           Padding(
@@ -366,7 +366,7 @@ class _WeekScreenState extends State<WeekScreen> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('LOOKING BACK · ${b.month.toUpperCase()}', style: AllyType.eyebrow(color: c.faint)),
+        Text('Looking back · ${b.month}', style: AllyType.eyebrow(color: c.faint)),
         const SizedBox(height: Sp.x2),
         Wrap(
           crossAxisAlignment: WrapCrossAlignment.end,

@@ -69,7 +69,7 @@ class _OwnTodayCardState extends State<OwnTodayCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('YOUR PLANS TODAY', style: AllyType.eyebrow(color: c.faint)),
+          Text('Your plans today', style: AllyType.eyebrow(color: c.faint)),
           for (final plan in _plans)
             Row(
               children: [

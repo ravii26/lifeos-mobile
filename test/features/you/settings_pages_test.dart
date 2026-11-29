@@ -119,7 +119,7 @@ void main() {
       await _size(t);
       await t.pumpWidget(_app(AccountPage(user: user(), repo: _Repo(), onSignOut: () {})));
       await t.pump(const Duration(seconds: 1));
-      expect(find.text('WHAT GOES TO AI'), findsOneWidget);
+      expect(find.text('What goes to AI'), findsOneWidget);
       expect(find.textContaining('without AI'), findsOneWidget);
       expect(find.textContaining('mark private'), findsOneWidget);
     });
@@ -163,7 +163,7 @@ void main() {
       await _tap(t, find.text('Time'));
       await _tap(t, find.widgetWithText(AllyButton, 'Help me decide'));
       expect(repo.calls.single, 'decide:Gym|Swimming|TIME');
-      expect(find.text('ALLY SUGGESTS'), findsOneWidget);
+      expect(find.text('Ally suggests'), findsOneWidget);
       expect(find.text('Book one trial class.'), findsOneWidget);
       expect(find.text('Ally checks in after 14 days.'), findsOneWidget);
       await _tap(t, find.text('Go with "Swimming"'));
@@ -183,7 +183,7 @@ void main() {
       await t.pump();
       await _tap(t, find.widgetWithText(AllyButton, 'Help me decide'));
       expect(find.text('Either can work'), findsOneWidget);
-      expect(find.text('ALLY SAYS'), findsOneWidget);
+      expect(find.text('Ally says'), findsOneWidget);
     });
 
     testWidgets('a server without it says what is needed', (t) async {
@@ -202,7 +202,9 @@ void main() {
       await t.pumpWidget(_app(DecideScreen(repo: _Repo())));
       await t.pump(const Duration(milliseconds: 700));
       await t.enterText(find.byType(TextField).at(0), 'Join the evening class at the community centre');
-      await t.enterText(find.byType(TextField).at(1), 'Learn at home with videos');
+      await t.drag(find.byType(ListView), const Offset(0, -250));
+      await t.pump();
+      await t.enterText(find.byType(TextField).last, 'Learn at home with videos');
       await t.pump();
       await t.scrollUntilVisible(find.widgetWithText(AllyButton, 'Help me decide'), 200, scrollable: find.byType(Scrollable).first);
       await _tap(t, find.widgetWithText(AllyButton, 'Help me decide'));

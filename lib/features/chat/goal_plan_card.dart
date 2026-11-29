@@ -110,7 +110,7 @@ class _GoalPlanCardState extends State<GoalPlanCard> {
     final deadline = asStringOrNull(plan['deadline']);
     return AllyCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('DRAFT PLAN', style: AllyType.eyebrow(color: c.faint)),
+        Text('Draft plan', style: AllyType.eyebrow(color: c.faint)),
         const SizedBox(height: Sp.x1),
         Text(asString(plan['title']), style: AllyType.h2(color: c.ink)),
         if (deadline != null) Text('By ${_date(deadline)}', style: AllyType.small(color: c.muted)),
@@ -128,13 +128,13 @@ class _GoalPlanCardState extends State<GoalPlanCard> {
           ),
         if (milestones.isNotEmpty) ...[
           const SizedBox(height: Sp.x3),
-          Text('MILESTONES', style: AllyType.eyebrow(color: c.faint)),
+          Text('Milestones', style: AllyType.eyebrow(color: c.faint)),
           const SizedBox(height: Sp.x1),
           for (var i = 0; i < milestones.length; i++) Text('${i + 1}. ${milestones[i]}', style: AllyType.body(color: c.muted)),
         ],
         if (steps.isNotEmpty) ...[
           const SizedBox(height: Sp.x3),
-          Text('FIRST STEPS', style: AllyType.eyebrow(color: c.faint)),
+          Text('First steps', style: AllyType.eyebrow(color: c.faint)),
           const SizedBox(height: Sp.x1),
           for (final st in steps.take(3))
             Text('${asString(st['title'])}${asInt(st['minutes']) > 0 ? ' · ${asInt(st['minutes'])} min' : ''}', style: AllyType.body(color: c.muted)),

@@ -35,7 +35,7 @@ class RoutineWhenEditor extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.ac;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text('HOW OFTEN', style: AllyType.eyebrow(color: c.faint)),
+      Text('How often', style: AllyType.eyebrow(color: c.faint)),
       const SizedBox(height: Sp.x2),
       AllySegmented<String>(
         options: const {'DAILY': 'Every day', 'CUSTOM': 'Some days', 'WEEKLY': 'A few times'},
@@ -64,7 +64,7 @@ class RoutineWhenEditor extends StatelessWidget {
           _round(c, Icons.add_rounded, 'More', value.timesAWeek >= 6 ? null : () => onChanged(value.copyWith(timesAWeek: value.timesAWeek + 1))),
         ]),
       const SizedBox(height: Sp.x4),
-      Text('PART OF THE DAY', style: AllyType.eyebrow(color: c.faint)),
+      Text('Part of the day', style: AllyType.eyebrow(color: c.faint)),
       const SizedBox(height: Sp.x2),
       Wrap(spacing: Sp.x2, runSpacing: Sp.x2, children: [
         for (final (block, label) in dayParts)

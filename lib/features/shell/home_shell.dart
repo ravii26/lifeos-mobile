@@ -11,6 +11,8 @@ import '../../data/models/user.dart';
 import '../../data/repositories/life_repository.dart';
 import '../../design/appearance.dart';
 import '../../design/components.dart' show showAllyToast;
+import '../../design/tokens.dart';
+import '../../design/type.dart';
 import '../areas/areas_home_screen.dart';
 import '../chat/chat_cubit.dart';
 import '../chat/starters.dart';
@@ -24,12 +26,13 @@ import '../today/today_screen.dart';
 import '../week/week_screen.dart';
 import 'life_cubit.dart';
 
-// Where Ally lives: Now and My life, with Talk one tap from either.
+// The four tabs of the frozen design: Now · Life · Looking back · You.
+// Talk opens over them from the capture bar on Now (no + in the bar).
 const _nowPlace = 0;
 const _lifePlace = 1;
-const _talkPlace = 2;
-const _areasPlace = 3;
-const _weekPlace = 4;
+const _backPlace = 2;
+const _youPlace = 3;
+const _talkPlace = 4;
 
 class HomeShell extends StatefulWidget {
   final AppUser user;
@@ -59,6 +62,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
     starterRequest.addListener(_toTalk);
     talkRequest.addListener(_openTalk);
+    talkListenRequest.addListener(_openTalk);
+    lifeTabRequest.addListener(_openLife);
     talkPrefill.addListener(_toTalkWithWords);
     // What Ally says on its own follows every change (debounced), and a tapped
     // notification opens the right place (ADR 0027).
@@ -89,6 +94,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   void _openTalk() => setState(() => _index = _talkPlace);
 
+  void _openLife() {
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    setState(() => _index = _lifePlace);
+    placesRefresh.value++;
+  }
+
   // Words to finish in Talk (a note's "Add to this note"): Talk fills its box.
   void _toTalkWithWords() {
     if (talkPrefill.value == null) return;
@@ -107,6 +118,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   void dispose() {
     starterRequest.removeListener(_toTalk);
     talkRequest.removeListener(_openTalk);
+    talkListenRequest.removeListener(_openTalk);
+    lifeTabRequest.removeListener(_openLife);
     talkPrefill.removeListener(_toTalkWithWords);
     placesRefresh.removeListener(AgendaSync.soon);
     _openedSub?.cancel();
@@ -197,10 +210,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 index: _index,
                 children: [
                   TodayScreen(firstName: widget.user.firstName),
-                  YouTab(user: widget.user),
-                  TalkScreen(onClose: () => setState(() => _index = _nowPlace)),
                   const AreasHomeScreen(),
                   const WeekScreen(),
+                  YouTab(user: widget.user),
+                  TalkScreen(onClose: () => setState(() => _index = _nowPlace)),
                 ],
               ),
             ),
@@ -209,6 +222,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 : _BottomNav(
                     index: _index,
                     onTalk: () => setState(() => _index = _talkPlace),
+                    onListen: () => talkListenRequest.value++,
                     onTap: (i) {
                       setState(() => _index = i);
                       // Looking at a place again always shows what is true now.
@@ -222,79 +236,121 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   }
 }
 
-/// Today, Areas, the way to talk to Ally, Week, and You.
-/// Today and Areas are in the new design; My life is still Plum until it is
-/// rebuilt, so the bar takes the colours of the place it is showing.
+/// The bottom of every tab: on Now, the capture bar ("Capture anything…",
+/// with the mic); then the four tabs, each an icon over a word.
 class _BottomNav extends StatelessWidget {
   final int index;
   final ValueChanged<int> onTap;
   final VoidCallback onTalk;
-  const _BottomNav({required this.index, required this.onTap, required this.onTalk});
+  final VoidCallback onListen;
+  const _BottomNav({required this.index, required this.onTap, required this.onTalk, required this.onListen});
 
-  // Every tab is in the new look now.
-  bool get _newLook => true;
+  static const _tabs = [
+    (_nowPlace, 'Now', Icons.wb_sunny_outlined, Icons.wb_sunny_rounded),
+    (_lifePlace, 'Life', Icons.spa_outlined, Icons.spa_rounded),
+    (_backPlace, 'Looking back', Icons.history_rounded, Icons.history_rounded),
+    (_youPlace, 'You', Icons.person_outline_rounded, Icons.person_rounded),
+  ];
 
-  Widget _place(BuildContext context, String label, int place) {
-    final ally = AllyAppearance.colorsOf(context);
-    final on = index == place;
-    final color = _newLook ? (on ? ally.ink : ally.muted) : (on ? G.ink : G.muted);
+  Widget _tab(AllyColors c, (int, String, IconData, IconData) t) {
+    final on = index == t.$1;
+    final color = on ? c.ink : c.faint;
     return Expanded(
       child: Semantics(
         button: true,
         selected: on,
+        label: t.$2,
+        excludeSemantics: true,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: () => onTap(place),
-          child: Center(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: G.text(16, w: on ? FontWeight.w600 : FontWeight.w400, color: color, height: 1.2),
+          onTap: () => onTap(t.$1),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            AnimatedContainer(
+              duration: Motion.d2,
+              curve: Motion.ease,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
+              decoration: BoxDecoration(
+                color: on ? c.raised : Colors.transparent,
+                borderRadius: BorderRadius.circular(Rad.chip),
+              ),
+              child: Icon(on ? t.$4 : t.$3, size: 22, color: color),
             ),
-          ),
+            const SizedBox(height: 3),
+            Text(t.$2,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AllyType.eyebrow(color: color).copyWith(fontSize: 12, fontWeight: on ? FontWeight.w700 : FontWeight.w600)),
+          ]),
         ),
       ),
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final ally = AllyAppearance.colorsOf(context);
-    return ColoredBox(
-      color: _newLook ? ally.bg : G.bg,
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 72,
-          child: Row(children: [
-            _place(context, 'Today', _nowPlace),
-            _place(context, 'Areas', _areasPlace),
-            Expanded(
-              child: Center(
-                child: Material(
-                  color: _newLook ? ally.raised : G.surfaceHigh,
-                  shape: const CircleBorder(),
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: onTalk,
-                    child: Semantics(
-                      label: 'Tell Ally something',
-                      button: true,
-                      child: SizedBox(
-                        width: 56,
-                        height: 56,
-                        child: Icon(Icons.add_rounded, size: 28, color: _newLook ? ally.ink : G.ink),
+  Widget _capture(AllyColors c) => Padding(
+        padding: const EdgeInsets.fromLTRB(Sp.side, Sp.x2, Sp.side, Sp.x2),
+        child: Material(
+          color: c.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(Rad.button),
+            side: BorderSide(color: c.line),
+          ),
+          child: InkWell(
+            customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Rad.button)),
+            onTap: onTalk,
+            child: SizedBox(
+              height: 52,
+              child: Row(children: [
+                const SizedBox(width: 14),
+                Icon(Icons.edit_outlined, size: 20, color: c.muted),
+                const SizedBox(width: Sp.x3),
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    label: 'Tell Ally something',
+                    excludeSemantics: true,
+                    child: Text('Capture anything…', maxLines: 1, overflow: TextOverflow.ellipsis, style: AllyType.body(color: c.faint)),
+                  ),
+                ),
+                Semantics(
+                  button: true,
+                  label: 'Speak to Ally',
+                  excludeSemantics: true,
+                  child: Padding(
+                    padding: const EdgeInsets.all(Sp.x2),
+                    child: Material(
+                      color: c.raised,
+                      borderRadius: BorderRadius.circular(11),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(11),
+                        onTap: onListen,
+                        child: SizedBox(width: 36, height: 36, child: Icon(Icons.mic_none_rounded, size: 20, color: c.ink)),
                       ),
                     ),
                   ),
                 ),
-              ),
+              ]),
             ),
-            _place(context, 'Week', _weekPlace),
-            _place(context, 'You', _lifePlace),
-          ]),
+          ),
         ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AllyAppearance.colorsOf(context);
+    return Material(
+      color: c.bg,
+      child: SafeArea(
+        top: false,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          if (index == _nowPlace) _capture(c),
+          DecoratedBox(
+            decoration: BoxDecoration(border: Border(top: BorderSide(color: c.line, width: 0.5))),
+            child: SizedBox(
+              height: 64,
+              child: Row(children: [for (final t in _tabs) _tab(c, t)]),
+            ),
+          ),
+        ]),
       ),
     );
   }

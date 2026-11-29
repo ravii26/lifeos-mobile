@@ -135,8 +135,8 @@ void main() {
   testWidgets('reminders: by day, in order; done and let go each offer Undo', (t) async {
     final repo = _Repo();
     await _open(t, RemindersPage(repo: repo, clock: () => _now, onCheckDelivery: () {}));
-    expect(find.text('TODAY'), findsOneWidget);
-    expect(find.text('TOMORROW'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('Tomorrow'), findsOneWidget);
     expect(find.text('18:30'), findsOneWidget);
     expect(find.byIcon(Icons.repeat_rounded), findsOneWidget);
     expect(find.textContaining('Check yours in two steps'), findsOneWidget);
@@ -175,8 +175,8 @@ void main() {
     await t.pump(const Duration(milliseconds: 400));
     await t.pump(const Duration(milliseconds: 300));
     expect(repo.calls, ['search:packing']);
-    expect(find.text('NOTE'), findsOneWidget);
-    expect(find.text('ALLY REMEMBERS'), findsOneWidget);
+    expect(find.text('Note'), findsOneWidget);
+    expect(find.text('Ally remembers'), findsOneWidget);
     expect(find.text('Charger, passport, two shirts'), findsOneWidget);
     await _tap(t, find.text('Trip packing'));
     expect(opened!.id, 'n1');
@@ -191,7 +191,7 @@ void main() {
     final repo = _Repo();
     await _open(t, MemoriesPage(repo: repo, forgetAfter: const Duration(seconds: 3)));
     expect(find.text('Prefers mornings for deep work'), findsOneWidget);
-    expect(find.text('NO LONGER TRUE'), findsOneWidget);
+    expect(find.text('No longer true'), findsOneWidget);
 
     await _tap(t, find.text('Prefers mornings for deep work'));
     expect(find.text('Your words: “I think best before 10”'), findsOneWidget);
@@ -223,7 +223,7 @@ void main() {
   testWidgets('memories: one getting-to-know-you question at a time; answering or skipping', (t) async {
     final repo = _Repo()..ask = true;
     await _open(t, MemoriesPage(repo: repo));
-    expect(find.text('GETTING TO KNOW YOU · 2 OF 8'), findsOneWidget);
+    expect(find.text('Getting to know you · 2 of 8'), findsOneWidget);
     expect(find.text('When do you usually have free time?'), findsOneWidget);
     await _tap(t, find.text('Evenings'));
     expect(repo.calls.last, 'know:q1:Evenings');
@@ -242,7 +242,7 @@ void main() {
 
   testWidgets('memories: with nothing to ask there is no card', (t) async {
     await _open(t, MemoriesPage(repo: _Repo()));
-    expect(find.textContaining('GETTING TO KNOW YOU'), findsNothing);
+    expect(find.textContaining('Getting to know you'), findsNothing);
   });
 
   testWidgets('how Ally works: a choice saves at once, with Undo', (t) async {

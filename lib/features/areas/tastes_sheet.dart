@@ -107,7 +107,7 @@ class _TastesSheetState extends State<TastesSheet> {
           ],
           for (var i = 0; i < 3; i++) ...[
             Row(children: [
-              Text('TASTE ${i + 1}', style: AllyType.eyebrow(color: c.faint)),
+              Text('Taste ${i + 1}', style: AllyType.eyebrow(color: c.faint)),
               const Spacer(),
               Text(duration(_minutes[i]), style: AllyType.num(color: c.faint, size: 12)),
             ]),

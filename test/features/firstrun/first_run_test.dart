@@ -422,7 +422,7 @@ void main() {
       await t.pumpWidget(MaterialApp(home: Scaffold(body: YouTab(user: guest, repo: _Repo(), claim: ({required name, required email, required password}) async => _saved))));
       await t.pump();
       await t.pump(const Duration(seconds: 1));
-      expect(find.text('NOT SAVED YET'), findsOneWidget);
+      expect(find.text('Not saved yet'), findsOneWidget);
       expect(find.textContaining('guest.ally'), findsNothing);
       expect(find.text('Save your plan'), findsOneWidget);
       await t.scrollUntilVisible(find.text('Sign out'), 300);

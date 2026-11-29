@@ -30,7 +30,7 @@ class AnytimeToday extends StatelessWidget {
       if (extras.later != null) _later(context, c, extras.later!),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text('ANYTIME TODAY', style: AllyType.eyebrow(color: c.faint)),
+      Text('Anytime today', style: AllyType.eyebrow(color: c.faint)),
       const SizedBox(height: Sp.x3),
       if (rows.isNotEmpty)
         AllyCard(

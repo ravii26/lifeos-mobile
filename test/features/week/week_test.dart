@@ -92,16 +92,16 @@ void main() {
 
   testWidgets('the week: bars, today in detail, routines, time per area, a look back', (t) async {
     await _open(t, _Repo());
-    expect(find.text('16 – 22 NOV'), findsOneWidget);
-    expect(find.text('This week'), findsOneWidget);
+    expect(find.text('16 – 22 Nov'), findsOneWidget);
+    expect(find.text('Your week'), findsOneWidget);
     expect(find.bySemanticsLabel('Thu: 20 min done, 45 min planned'), findsOneWidget);
-    expect(find.text('THU · TODAY'), findsOneWidget);
+    expect(find.text('Thu · Today'), findsOneWidget);
     expect(find.text('45 min planned'), findsOneWidget);
     // The week written by Ally, wins only.
-    expect(find.text('YOUR WEEK, IN WORDS'), findsOneWidget);
+    expect(find.text('Your week, in words'), findsOneWidget);
     expect(find.text('Shop: Raj paid 500, and 2 more.'), findsOneWidget);
 
-    await t.scrollUntilVisible(find.text('LOOKING BACK · OCTOBER'), 300);
+    await t.scrollUntilVisible(find.text('Looking back · October'), 300);
     await t.pump(const Duration(seconds: 1));
     expect(find.bySemanticsLabel('Morning walk, 2 of 7 this week'), findsOneWidget);
     expect(find.text('3h / 5h'), findsOneWidget);
@@ -115,7 +115,7 @@ void main() {
     await _open(t, _Repo());
     await t.tap(find.bySemanticsLabel('Mon: 1h 30 done'));
     await t.pump(const Duration(milliseconds: 500));
-    expect(find.text('MON'), findsOneWidget);
+    expect(find.text('Mon'), findsNWidgets(2));
     expect(find.text('1h'), findsOneWidget);
     expect(find.text('30 min'), findsOneWidget);
   });
@@ -126,13 +126,13 @@ void main() {
     // Sunday has only planned time in this sample; use a fresh sample with nothing.
     await t.tap(find.bySemanticsLabel('Sun: 0 min done, 45 min planned'));
     await t.pump(const Duration(milliseconds: 500));
-    expect(find.text('SUN'), findsOneWidget);
+    expect(find.text('Sun'), findsNWidgets(2));
   });
 
   testWidgets('no look back outside the first week of a month', (t) async {
     await _open(t, _Repo()..lookBack = false);
-    await t.scrollUntilVisible(find.text('TIME PER AREA'), 300);
-    expect(find.textContaining('LOOKING BACK'), findsNothing);
+    await t.scrollUntilVisible(find.text('Time per area'), 300);
+    expect(find.textContaining('Looking back'), findsNothing);
   });
 
   testWidgets('a server without the week says what is needed', (t) async {

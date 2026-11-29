@@ -72,7 +72,7 @@ void main() {
   testWidgets('shows last time and where they stopped', (t) async {
     var now = DateTime(2026, 11, 27, 21);
     await _open(t, _Repo(), () => now);
-    expect(find.text('LAST TIME'), findsOneWidget);
+    expect(find.text('Last time'), findsOneWidget);
     expect(find.text('Wed 25 Nov: Song 2'), findsOneWidget);
     expect(find.text('You stopped at: the chorus'), findsOneWidget);
     expect(t.takeException(), isNull);
@@ -81,9 +81,9 @@ void main() {
   testWidgets('nothing known, or offline: no card, and the screen still works', (t) async {
     var now = DateTime(2026, 11, 27, 21);
     await _open(t, _Repo()..offline = true, () => now);
-    expect(find.text('LAST TIME'), findsNothing);
+    expect(find.text('Last time'), findsNothing);
     await _open(t, _Repo()..last = {'last': null, 'stoppedAt': null}, () => now);
-    expect(find.text('LAST TIME'), findsNothing);
+    expect(find.text('Last time'), findsNothing);
     expect(find.text('Done'), findsOneWidget);
   });
 

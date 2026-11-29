@@ -139,7 +139,7 @@ void main() {
 
   testWidgets('rules show before a matching event; Got it hides them for today', (t) async {
     await _open(t, RulesTodayCard(repo: _Repo(), clock: () => DateTime(2026, 11, 16)));
-    expect(find.text("FOR ASHA'S BIRTHDAY PARTY"), findsOneWidget);
+    expect(find.textContaining("For Asha"), findsOneWidget);
     expect(find.text('Eat before you go'), findsOneWidget);
     await _tap(t, find.text('Got it'));
     expect(find.text('Eating out'), findsNothing);
@@ -177,7 +177,7 @@ void main() {
           open: (_, url) => opened = url,
         ));
     await _tap(t, find.text('Draft a message'));
-    expect(find.text("ALLY'S DRAFT · YOU SEND IT"), findsOneWidget);
+    expect(find.text("Ally's draft · you send it"), findsOneWidget);
     expect(find.text('Hi Asha, how did the new job start?'), findsOneWidget);
     await _tap(t, find.text('Open in WhatsApp'));
     expect(opened, startsWith('https://wa.me/919876543210?text=Hi%20Asha'));

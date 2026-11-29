@@ -1368,6 +1368,9 @@ class LifeRepository {
   /// Today by part of the day, this week, goals, habits.
   Future<Map<String, dynamic>> plan() async => (await _api.get('/now/plan')) as Map<String, dynamic>;
 
+  /// Open to-dos that name a place, grouped by it (WE4).
+  Future<Json> errands() async => (await _api.get('/now/errands')) as Json;
+
   /// "Still want these?": to-dos untouched for a month (at most 5, plus the total).
   Future<Map<String, dynamic>> staleTodos() async => (await _api.get('/now/stale')) as Map<String, dynamic>;
 
@@ -1805,6 +1808,10 @@ class LifeRepository {
   Future<Json> stillWant(String goalId, String choice) async => (await _api.post('/life/still-want/$goalId', body: {'choice': choice})) as Json;
 
   Future<Json> fadeHabit(String habitId) async => (await _api.post('/life/fade/$habitId')) as Json;
+
+  /// A new routine that found little room (RC7): KEEP | LET_GO.
+  Future<Json> rareRoutine(String habitId, String choice) async =>
+      (await _api.post('/life/rare/$habitId', body: {'choice': choice})) as Json;
 
   Future<Json> lighterWeek() async => (await _api.post('/life/lighter')) as Json;
 

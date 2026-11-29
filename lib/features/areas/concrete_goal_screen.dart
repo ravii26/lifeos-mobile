@@ -290,7 +290,7 @@ class _ConcreteGoalScreenState extends State<ConcreteGoalScreen> {
     final first = steps.isEmpty ? null : steps.first;
     return Stagger(gap: Sp.x4, children: [
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('DRAFT 1 · GOOD ENOUGH TO START', style: AllyType.eyebrow(color: c.faint)),
+        Text('Draft 1 · Good enough to start', style: AllyType.eyebrow(color: c.faint)),
         const SizedBox(height: Sp.x1),
         Text(asString(plan['title']), style: AllyType.h1(color: c.ink)),
         const SizedBox(height: Sp.x1),
@@ -301,13 +301,13 @@ class _ConcreteGoalScreenState extends State<ConcreteGoalScreen> {
       if (caution != null) AllyBanner(caution, icon: Icons.schedule_rounded),
       if (question != null) AllyBanner(question, icon: Icons.help_outline_rounded),
       if (targets.isNotEmpty)
-        _list(c, 'EACH WEEK', [
+        _list(c, 'Each week', [
           for (final t in targets)
             (asString(t['title']), asString(t['unit']) == 'count' ? '${asInt(t['perWeek'])} ${asString(t['countUnit'], 'times')}' : duration(asInt(t['perWeek']))),
         ]),
       if (milestones.isNotEmpty)
         Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('MILESTONES', style: AllyType.eyebrow(color: c.faint)),
+          Text('Milestones', style: AllyType.eyebrow(color: c.faint)),
           const SizedBox(height: Sp.x1),
           Text('Small goals of one to four weeks. Change any of them; the first steps are for the first one.',
               style: AllyType.small(color: c.muted)),
@@ -319,7 +319,7 @@ class _ConcreteGoalScreenState extends State<ConcreteGoalScreen> {
             onChanged: (m) => plan['milestones'] = m,
           ),
         ]),
-      if (steps.isNotEmpty) _list(c, 'FIRST STEPS', [for (final s in steps) (asString(s['title']), duration(asInt(s['minutes'], 15)))]),
+      if (steps.isNotEmpty) _list(c, 'First steps', [for (final s in steps) (asString(s['title']), duration(asInt(s['minutes'], 15)))]),
       error,
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         AllyButton(first == null ? 'Keep this plan' : 'Start step one · ${duration(asInt(first['minutes'], 15))}',

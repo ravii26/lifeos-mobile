@@ -126,7 +126,7 @@ class _MomentsPageState extends State<MomentsPage> {
           ]),
           AllyCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('QUIET TIMES', style: AllyType.eyebrow(color: c.faint)),
+              Text('Quiet times', style: AllyType.eyebrow(color: c.faint)),
               const SizedBox(height: Sp.x1),
               Text('Riding, prayer, the gym: messages wait until these end.', style: AllyType.body(color: c.muted)),
               for (final q in _quiet)
@@ -141,7 +141,7 @@ class _MomentsPageState extends State<MomentsPage> {
           if (_learned.isNotEmpty)
             AllyCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text('WHAT ALLY LEARNED', style: AllyType.eyebrow(color: c.faint)),
+                Text('What Ally learned', style: AllyType.eyebrow(color: c.faint)),
                 const SizedBox(height: Sp.x2),
                 for (final l in _learned) Padding(padding: const EdgeInsets.only(bottom: Sp.x1), child: Text(l, style: AllyType.body(color: c.ink))),
               ]),

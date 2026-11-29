@@ -73,7 +73,7 @@ class _FeelingSheetState extends State<FeelingSheet> {
                 const SizedBox(height: Sp.x5),
                 Text(f.line, style: AllyType.h2(color: c.ink)),
                 const SizedBox(height: Sp.x3),
-                Text('ONE SMALL THING', style: AllyType.eyebrow(color: c.faint)),
+                Text('One small thing', style: AllyType.eyebrow(color: c.faint)),
                 const SizedBox(height: Sp.x1),
                 Text(f.smallThing, style: AllyType.body(color: c.ink)),
                 if (f.breathe) ...[const SizedBox(height: Sp.x4), const _Breathe()],
@@ -203,7 +203,7 @@ class _DifferentDaySheetState extends State<DifferentDaySheet> {
         const SizedBox(height: Sp.x2),
         Text(chosen.$3, style: AllyType.small(color: c.faint)),
         const SizedBox(height: Sp.x4),
-        Text('FOR', style: AllyType.eyebrow(color: c.faint)),
+        Text('For', style: AllyType.eyebrow(color: c.faint)),
         const SizedBox(height: Sp.x2),
         Wrap(spacing: Sp.x2, runSpacing: Sp.x2, children: [
           for (final (d, label) in _lengths) AllyChip(label, selected: _days == d, onTap: () => setState(() => _days = d)),

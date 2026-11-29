@@ -20,7 +20,7 @@ class AppearancePage extends StatelessWidget {
           sub: 'Saved on this phone. Pages not rebuilt yet stay dark for now.',
           children: (themed, c) => [
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('THEME', style: AllyType.eyebrow(color: c.faint)),
+              Text('Theme', style: AllyType.eyebrow(color: c.faint)),
               const SizedBox(height: Sp.x2),
               AllySegmented<String>(
                 options: const {'SYSTEM': 'Match phone', 'LIGHT': 'Light', 'DARK': 'Dark'},
@@ -34,7 +34,7 @@ class AppearancePage extends StatelessWidget {
                 (v) => AllyAppearance.set(p.copyWith(reduceMotion: v))),
             AllyCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('PREVIEW', style: AllyType.eyebrow(color: c.faint)),
+                Text('Preview', style: AllyType.eyebrow(color: c.faint)),
                 const SizedBox(height: Sp.x2),
                 Row(children: [
                   ProgressRing(value: 0.6, color: c.area(0), semanticLabel: 'Sample'),

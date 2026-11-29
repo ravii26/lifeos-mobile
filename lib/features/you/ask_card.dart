@@ -98,7 +98,7 @@ class _AskCardState extends State<AskCard> {
             ? Text(_message!, style: AllyType.body(color: c.muted))
             : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text(
-                  d!.total > 0 ? 'GETTING TO KNOW YOU · ${d.answered} OF ${d.total}' : 'GETTING TO KNOW YOU',
+                  d!.total > 0 ? 'Getting to know you · ${d.answered} of ${d.total}' : 'Getting to know you',
                   style: AllyType.eyebrow(color: c.faint),
                 ),
                 const SizedBox(height: Sp.x1),

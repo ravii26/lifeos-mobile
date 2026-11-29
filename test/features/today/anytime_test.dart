@@ -105,7 +105,7 @@ void main() {
 
   testWidgets('shows every anytime line that applies', (t) async {
     await _open(t, _Repo());
-    await _show(t, find.text('ANYTIME TODAY'));
+    await _show(t, find.text('Anytime today'));
     for (final s in ['Water', '3 of 8', 'reading · 12 min', 'Dal and rice', 'Next meal: dinner', 'Evening reset', '2 left', 'Clear the desk']) {
       expect(find.text(s), findsOneWidget, reason: s);
     }
@@ -145,7 +145,7 @@ void main() {
 
   testWidgets('nothing anytime: no section; the brain dump is always reachable', (t) async {
     await _open(t, _Repo()..withExtras = false);
-    expect(find.text('ANYTIME TODAY'), findsNothing);
+    expect(find.text('Anytime today'), findsNothing);
     await _show(t, find.text('My head is full'));
     expect(find.text('My head is full'), findsOneWidget);
   });

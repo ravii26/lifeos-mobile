@@ -112,7 +112,7 @@ void main() {
         FocusSessionScreen(title: 'Practise scales', minutes: 25, firstStep: 'Tune up', areaName: 'Hobby', clock: () => now),
         (r) => out = r,
       );
-      expect(find.text('HOBBY · 25 MIN'), findsOneWidget);
+      expect(find.text('Hobby · 25 min'), findsOneWidget);
       expect(find.text('First: Tune up'), findsOneWidget);
       now = now.add(const Duration(minutes: 12, seconds: 40));
       await t.pump(const Duration(seconds: 1));
@@ -244,7 +244,7 @@ void main() {
     await t.tap(find.text('Start'));
     await t.pump();
     await t.pump(const Duration(milliseconds: 600));
-    expect(find.text('HOBBY · 25 MIN'), findsOneWidget);
+    expect(find.text('Hobby · 25 min'), findsOneWidget);
 
     // The focus screen reads the real clock; Done after a moment counts as one minute.
     await t.tap(find.text('Done'));

@@ -8,7 +8,10 @@ import '../../design/components.dart';
 import '../../design/tokens.dart';
 import '../../design/type.dart';
 import '../you/you_page.dart';
+import '../../core/life/day_learning.dart';
 import '../../core/life/health.dart';
+import '../../core/life/wake_check.dart';
+import '../today/day_shape.dart' show DayBlockInfo, blocksForWeekday;
 import 'routine_sheet.dart';
 import 'try_sheet.dart';
 
@@ -33,6 +36,9 @@ class _LifePageState extends State<LifePage> {
   List<String> _healthLines = const [];
   // Questions put away for now on this visit ("Not now").
   final Set<String> _later = {};
+  // The early-morning question after a routine change (RC6, RC9), and today's saved wake.
+  WakeCheck? _wake;
+  int? _savedWake;
 
   @override
   void initState() {
@@ -46,8 +52,67 @@ class _LifePageState extends State<LifePage> {
     if (mounted) setState(() => (_health = st, _healthLines = week?.lines() ?? const []));
   }
 
+  Future<void> _loadWake() async {
+    try {
+      final target = await DayLearning.wakeTarget();
+      if (target == null) return;
+      final now = DateTime.now();
+      final blocks = blocksForWeekday(await _repo.daySchedule(), now.weekday % 7);
+      final saved = blocks.isEmpty ? null : blocks.first.start;
+      final nights = await DayLearning.nights(days: 15) ?? const <Night>[];
+      final w = wakeCheck(nights: nights, savedWake: saved, wakeTarget: target, now: now);
+      final show = w != null && !await WakeCheckStore.asked(w.kind, now);
+      if (mounted) setState(() => (_wake = show ? w : null, _savedWake = saved));
+    } catch (_) {
+      // No nights, offline, or an older server: nothing to ask.
+    }
+  }
+
+  /// The answer to the early-morning question. Each says what changed, once.
+  Future<Json> _answerWake(WakeCheck w, String choice) async {
+    final now = DateTime.now();
+    await WakeCheckStore.markAsked(w.kind, now);
+    setState(() => _wake = null);
+    if (choice == 'GOOD') {
+      await DayLearning.setWakeTarget(null);
+      return {'message': 'Kept. ${clockOf(w.wake)} is your usual wake time.'};
+    }
+    if (choice == 'TRY') return {'message': 'Kept as it is. Ally looks again in two weeks.'};
+    final saved = _savedWake ?? w.wake;
+    final before = await WakeCheckStore.before();
+    final to = choice == 'SLOWER' ? saved + 30 : (before ?? saved + 30);
+    final all = await _repo.daySchedule();
+    final sched = blocksForWeekday(all, now.weekday % 7);
+    if (sched.isEmpty) return {'message': "Couldn't find your day to change it."};
+    final end = sched.last.end;
+    // Office days and hours stay exactly as they are.
+    final days = <int>[];
+    DayBlockInfo? office;
+    for (var d = 0; d < 7; d++) {
+      final o = blocksForWeekday(all, d).where((x) => x.block == 'OFFICE').firstOrNull;
+      if (o != null) {
+        days.add(d);
+        office ??= o;
+      }
+    }
+    await _repo.setDayBasics(
+      wake: hhmmOf(to),
+      sleep: hhmmOf(end < 12 * 60 ? end + 24 * 60 : end),
+      officeDays: days,
+      officeStart: office == null ? null : hhmmOf(office.start),
+      officeEnd: office == null ? null : hhmmOf(office.end),
+    );
+    if (choice == 'BACK') {
+      await DayLearning.setWakeTarget(null);
+      await WakeCheckStore.setBefore(null);
+      return {'message': 'Back to waking at ${clockOf(to)}. Nothing else changed.'};
+    }
+    return {'message': 'Up at ${clockOf(to)} for now, a gentler step.'};
+  }
+
   Future<void> _load() async {
     _loadHealth();
+    _loadWake();
     try {
       final d = await _repo.life();
       if (mounted) setState(() => (_d = d, _error = null));
@@ -149,7 +214,7 @@ class _LifePageState extends State<LifePage> {
           if (_list('trying').isNotEmpty) _trying(themed, c),
           _areas(c),
           ?_phone(themed, c),
-          if (_list('rules').isNotEmpty) _section(c, 'YOUR RULES', [for (final r in _list('rules')) _line(c, '${r['title']}', r['topic'] == 'Other' ? null : '${r['topic']}')]),
+          if (_list('rules').isNotEmpty) _section(c, 'Your rules', [for (final r in _list('rules')) _line(c, '${r['title']}', r['topic'] == 'Other' ? null : '${r['topic']}')]),
           _ideas(themed, c),
           _wins(themed, c),
         ],
@@ -179,7 +244,7 @@ class _LifePageState extends State<LifePage> {
       semanticLabel: text == null ? 'Add your picture' : 'Your picture: $text. Tap to change',
       child: AllyCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('YOUR PICTURE', style: AllyType.eyebrow(color: c.faint)),
+          Text('Your picture', style: AllyType.eyebrow(color: c.faint)),
           const SizedBox(height: Sp.x1),
           Text(text ?? 'Where you want to be in a few years, in your words. Tap to write it.', style: AllyType.body(color: text == null ? c.muted : c.ink)),
         ]),
@@ -205,6 +270,21 @@ class _LifePageState extends State<LifePage> {
           ]),
         );
 
+    final wake = _wake;
+    if (wake != null && !_later.contains('wake')) {
+      return card(
+        'wake',
+        wake.title,
+        wake.line,
+        wake.kind == WakeCheckKind.held
+            ? [('Good', () => _answerWake(wake, 'GOOD'))]
+            : [
+                ('Keep trying', () => _answerWake(wake, 'TRY')),
+                ('Go slower: 30 minutes later', () => _answerWake(wake, 'SLOWER')),
+                ('Go back to before', () => _answerWake(wake, 'BACK')),
+              ],
+      );
+    }
     final lighter = _d?['lighter'] as Json?;
     if (lighter != null && !_later.contains('lighter')) {
       final changes = ((lighter['changes'] as List?) ?? const []).whereType<Json>();
@@ -217,6 +297,15 @@ class _LifePageState extends State<LifePage> {
       if (_later.contains(key)) continue;
       return card(key, '${f['title']} runs on its own now', 'Done on most days for two months. Stop reminding you? It stays a routine.', [
         ('Stop the reminder', () => _repo.fadeHabit('${f['id']}')),
+      ]);
+    }
+    // A routine added lately that has found little room (RC7): asked once.
+    for (final r in _list('rare')) {
+      final key = 'rare:${r['id']}';
+      if (_later.contains(key)) continue;
+      return card(key, 'Keep ${r['title']}?', '${r['line']}', [
+        ('Keep it', () => _repo.rareRoutine('${r['id']}', 'KEEP')),
+        ('Let it go for now', () => _repo.rareRoutine('${r['id']}', 'LET_GO')),
       ]);
     }
     for (final g in _list('stillWant')) {
@@ -233,7 +322,7 @@ class _LifePageState extends State<LifePage> {
 
   static String _hm(int m) => m < 60 ? '$m min' : (m % 60 == 0 ? '${m ~/ 60}h' : '${m ~/ 60}h ${(m % 60).toString().padLeft(2, '0')}');
 
-  Widget _trying(BuildContext themed, AllyColors c) => _section(c, 'TRYING NOW', [
+  Widget _trying(BuildContext themed, AllyColors c) => _section(c, 'Trying now', [
         for (final t in _list('trying'))
           Padding(
             padding: const EdgeInsets.only(bottom: Sp.x3),
@@ -255,7 +344,7 @@ class _LifePageState extends State<LifePage> {
   Widget? _phone(BuildContext themed, AllyColors c) {
     if (_health == 'unavailable') return null;
     if (_healthLines.isEmpty && (_health == 'granted' || _health == 'some')) return null;
-    return _section(c, 'FROM YOUR PHONE', [
+    return _section(c, 'From your phone', [
       if (_healthLines.isEmpty)
         Text('Steps, sleep and workouts from Health Connect, without typing anything. Read only.', style: AllyType.body(color: c.muted))
       else
@@ -271,8 +360,8 @@ class _LifePageState extends State<LifePage> {
 
   Widget _areas(AllyColors c) {
     final areas = _list('areas');
-    if (areas.isEmpty) return _section(c, 'YOUR AREAS', [Text('Your areas show here once you add one in Areas.', style: AllyType.body(color: c.muted))]);
-    return _section(c, 'YOUR AREAS', [
+    if (areas.isEmpty) return _section(c, 'Your areas', [Text('Your areas show here once you add one in Areas.', style: AllyType.body(color: c.muted))]);
+    return _section(c, 'Your areas', [
       for (final a in areas)
         Padding(
           padding: const EdgeInsets.only(bottom: Sp.x3),
@@ -290,7 +379,7 @@ class _LifePageState extends State<LifePage> {
     final ideas = _list('ideas');
     return _section(
       c,
-      'IDEAS, PARKED',
+      'Ideas, parked',
       [
         if (ideas.isEmpty) Text('New ideas wait here, safe and out of the way. Or say "idea: …" in Talk.', style: AllyType.body(color: c.muted)),
         for (final i in ideas)
@@ -319,7 +408,7 @@ class _LifePageState extends State<LifePage> {
     final wins = _list('wins');
     return _section(
       c,
-      'YOUR WINS',
+      'Your wins',
       [
         if (wins.isEmpty) Text('Things you were glad you did. Keep one after anything you finish, or say "win: …".', style: AllyType.body(color: c.muted)),
         for (final w in wins) _line(c, '${w['title']}', '${w['when']}${w['topic'] == 'Other' ? '' : ' · ${w['topic']}'}'),

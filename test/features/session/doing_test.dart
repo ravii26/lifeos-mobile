@@ -93,9 +93,9 @@ void main() {
     expect(find.text('Draft the intro'), findsOneWidget);
     expect(find.text('Part of: Finish the first draft'), findsOneWidget);
     expect(find.text('Why: I want to send it to an editor'), findsOneWidget);
-    expect(find.text('HOW TO BEGIN'), findsOneWidget);
+    expect(find.text('How to begin'), findsOneWidget);
     expect(find.text('Open the document and write one rough sentence.'), findsOneWidget);
-    expect(find.text('DONE LOOKS LIKE'), findsOneWidget);
+    expect(find.text('Done looks like'), findsOneWidget);
     expect(find.text('Three paragraphs that say what the piece is about.'), findsOneWidget);
     // The timer is there only when asked for.
     expect(find.byType(ProgressRing), findsNothing);
@@ -159,7 +159,7 @@ void main() {
 
   testWidgets('on a server without briefs, or offline, it is the timer screen', (t) async {
     await _open(t, repo: _Repo()..old = true);
-    expect(find.text('HOW TO BEGIN'), findsNothing);
+    expect(find.text('How to begin'), findsNothing);
     expect(find.byType(ProgressRing), findsOneWidget);
     expect(find.text("I'm stuck"), findsOneWidget);
     await _tap(t, find.text('Done'));

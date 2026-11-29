@@ -22,6 +22,9 @@ class LocalData {
     'ally_app_lock_v1', // AppLock.key: a new person on this phone starts unlocked
     'ally_quiet_times_v1', // QuietTimes.key: times messages wait
     'ally_wake_target_v1', // DayLearning.wakeTargetKey: wake moving with bedtime
+    'ally_wake_check_v1', // WakeCheckStore.askedKey: the early-morning question, asked once
+    'ally_wake_before_v1', // WakeCheckStore.beforeKey: wake time before a routine change
+    'ally_morning_put_away_v1', // morning_card.dart: "Not today" on the morning card
     'ally_moment_tuning_v1', // MomentTuning.key: versions of messages kept
     'first_run_draft_v2', // the words typed in setup, if left midway
     'ally_first_run_seen',

@@ -73,7 +73,7 @@ class AccountPage extends StatelessWidget {
             ]),
           ),
           Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('WHAT GOES TO AI', style: AllyType.eyebrow(color: c.faint)),
+            Text('What goes to AI', style: AllyType.eyebrow(color: c.faint)),
             const SizedBox(height: Sp.x2),
             AllyCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -86,7 +86,7 @@ class AccountPage extends StatelessWidget {
             ),
           ]),
           Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('YOUR DATA', style: AllyType.eyebrow(color: c.faint)),
+            Text('Your data', style: AllyType.eyebrow(color: c.faint)),
             const SizedBox(height: Sp.x2),
             AllyButton('Download my data', kind: AllyButtonKind.secondary, icon: Icons.download_rounded, wide: true, onPressed: () => _export(themed)),
             const SizedBox(height: Sp.x2),

@@ -16,8 +16,9 @@ import 'area_page.dart';
 import 'areas_overview.dart';
 import 'to_sort_card.dart';
 
-/// Areas: every part of the person's life on one wheel, and where each
-/// stands this week. One screen should answer "where am I with everything?".
+/// Life (the second tab): every part of the person's life on one wheel, the
+/// areas in focus first, the rest kept alive. One screen should answer
+/// "where am I with everything?".
 class AreasHomeScreen extends StatefulWidget {
   /// For tests.
   final LifeRepository? repo;
@@ -167,14 +168,33 @@ class _AreasHomeScreenState extends State<AreasHomeScreen> {
   }
 
   List<Widget> _content(BuildContext themed, AllyColors c, AreasOverview data) {
+    final focus = [for (var i = 0; i < data.areas.length; i++) if (data.areas[i].mode == AreaMode.push) i];
+    final alive = [for (var i = 0; i < data.areas.length; i++) if (data.areas[i].mode != AreaMode.push) i];
+    final sub = data.areas.isEmpty
+        ? 'Every part of your life, in one place'
+        : focus.isEmpty
+            ? 'Everything kept alive'
+            : '${focus.length == 1 ? 'One area' : '${focus.length} areas'} in focus, the rest kept alive';
     final header = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('THIS WEEK', style: AllyType.eyebrow(color: c.faint)),
+      Text('Life', style: AllyType.h1(color: c.ink)),
       const SizedBox(height: Sp.x1),
-      Text('Your areas', style: AllyType.h1(color: c.ink)),
-      // Everything on one page: your picture, what you're trying, ideas, wins.
-      AllyButton('See your whole life', kind: AllyButtonKind.ghost, icon: Icons.view_agenda_outlined,
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => LifePage(repo: _repo)))),
+      Text(sub, style: AllyType.body(color: c.muted)),
     ]);
+    // Everything on one page: your picture, what you're trying, ideas, wins.
+    final whole = AllyCard(
+      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => LifePage(repo: _repo))),
+      child: Row(children: [
+        Icon(Icons.auto_stories_outlined, color: c.muted),
+        const SizedBox(width: Sp.x3),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('See your whole life', style: AllyType.body(color: c.ink, w: FontWeight.w600)),
+            Text("Your picture, what you're trying, parked ideas and wins", style: AllyType.small(color: c.faint)),
+          ]),
+        ),
+        Icon(Icons.chevron_right_rounded, color: c.faint),
+      ]),
+    );
     if (data.areas.isEmpty) {
       return [
         header,
@@ -190,6 +210,7 @@ class _AreasHomeScreenState extends State<AreasHomeScreen> {
             AllyButton('Tell Ally instead', kind: AllyButtonKind.ghost, wide: true, onPressed: () => talkRequest.value++),
           ]),
         ),
+        whole,
       ];
     }
     final active = data.areas.where((a) => a.mode != AreaMode.rest).length;
@@ -206,18 +227,64 @@ class _AreasHomeScreenState extends State<AreasHomeScreen> {
         Text('This week asks for ${duration(data.neededMinutes)}. You have about ${duration(data.freeMinutes)} free.',
             textAlign: TextAlign.center, style: AllyType.small(color: c.faint)),
       ToSortCard(repo: _repo, areas: [for (final a in data.areas) if (a.mode != AreaMode.rest) (id: a.id, name: a.name)]),
-      AllyCard(
-        padding: const EdgeInsets.symmetric(horizontal: Sp.x4, vertical: Sp.x1),
-        child: Column(children: [
-          for (var i = 0; i < data.areas.length; i++) ...[
-            if (i > 0) Divider(color: c.line, height: 1),
-            _row(themed, c, data.areas[i], i),
-          ],
-        ]),
-      ),
+      if (focus.isNotEmpty) ...[
+        const AllySectionHead('In focus'),
+        for (final i in focus) _focusCard(themed, c, data.areas[i], i),
+      ],
+      if (alive.isNotEmpty) ...[
+        AllySectionHead(focus.isEmpty ? 'Your areas' : 'Kept alive'),
+        AllyCard(
+          padding: const EdgeInsets.symmetric(horizontal: Sp.x4, vertical: Sp.x1),
+          child: Column(children: [
+            for (var k = 0; k < alive.length; k++) ...[
+              if (k > 0) Divider(color: c.line, height: 1),
+              _row(themed, c, data.areas[alive[k]], alive[k]),
+            ],
+          ]),
+        ),
+      ],
+      whole,
       AllyButton('Add an area', kind: AllyButtonKind.secondary, icon: Icons.add_rounded, wide: true, onPressed: () => _add(themed)),
     ];
   }
+
+  /// An area in focus: a bigger ring, what it is for, and where it stands.
+  Widget _focusCard(BuildContext themed, AllyColors c, AreaStanding a, int i) => AllyCard(
+        onTap: () => _open(themed, i),
+        child: Semantics(
+          label: '${a.name}, ${a.mode.label}, ${a.progressLine == null ? '' : '${a.progressLine}, '}${a.status}${a.latest == null ? '' : ', ${a.latest}'}',
+          excludeSemantics: true,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              ProgressRing(
+                value: a.value,
+                color: c.area(i),
+                size: 52,
+                stroke: 6,
+                child: Text('${(a.value * 100).round()}%', style: AllyType.num(color: c.muted, size: 11)),
+              ),
+              const SizedBox(width: Sp.x3),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Wrap(spacing: Sp.x2, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                    Text(a.name, style: AllyType.h3(color: c.ink)),
+                    ModeTag(a.mode.label),
+                  ]),
+                  if (a.goals.isNotEmpty)
+                    Text(a.goals.first, maxLines: 2, overflow: TextOverflow.ellipsis, style: AllyType.small(color: c.muted)),
+                ]),
+              ),
+              Icon(Icons.chevron_right_rounded, color: c.faint),
+            ]),
+            const SizedBox(height: Sp.x3),
+            Divider(color: c.line, height: 1),
+            const SizedBox(height: Sp.x3),
+            Text(a.progressLine ?? a.status, style: AllyType.small(color: c.ink, w: FontWeight.w500)),
+            if (a.progressLine != null) Text(a.status, style: AllyType.small(color: c.faint)),
+            if (a.latest != null) Text(a.latest!, maxLines: 1, overflow: TextOverflow.ellipsis, style: AllyType.small(color: c.faint)),
+          ]),
+        ),
+      );
 
   Widget _row(BuildContext themed, AllyColors c, AreaStanding a, int i) => Pressable(
         scale: 0.985,

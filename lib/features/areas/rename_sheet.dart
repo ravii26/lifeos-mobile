@@ -57,7 +57,7 @@ class _RenameSheetState extends State<RenameSheet> {
       children: [
         Text(widget.heading, style: AllyType.h2(color: c.ink)),
         const SizedBox(height: Sp.x3),
-        Text('NAME', style: AllyType.eyebrow(color: c.faint)),
+        Text('Name', style: AllyType.eyebrow(color: c.faint)),
         const SizedBox(height: Sp.x2),
         TextField(
           controller: _name,

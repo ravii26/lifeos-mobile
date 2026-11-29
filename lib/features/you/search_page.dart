@@ -150,7 +150,7 @@ class _SearchPageState extends State<SearchPage> {
                   const SizedBox(width: Sp.x3),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(h.label.toUpperCase(), style: AllyType.eyebrow(color: c.faint)),
+                      Text(h.label, style: AllyType.eyebrow(color: c.faint)),
                       const SizedBox(height: 2),
                       Text(h.title, style: AllyType.body(color: c.ink, w: FontWeight.w500)),
                       if (h.snippet.isNotEmpty && h.snippet != h.title)

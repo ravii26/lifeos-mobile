@@ -83,7 +83,7 @@ class _DesignPreviewScreenState extends State<DesignPreviewScreen> {
   Widget _section(String title, AllyColors c, List<Widget> children) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(title.toUpperCase(), style: AllyType.eyebrow(color: c.faint)),
+          Text(title, style: AllyType.eyebrow(color: c.faint)),
           const SizedBox(height: Sp.x3),
           ...children,
         ],
@@ -105,7 +105,7 @@ class _DesignPreviewScreenState extends State<DesignPreviewScreen> {
                 color: c.area(2)),
           ],
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text('FREE AT 6:30', style: AllyType.eyebrow(color: c.freeInk)),
+            Text('Free at 6:30', style: AllyType.eyebrow(color: c.freeInk)),
             const SizedBox(height: 4),
             Text('1h 30', style: AllyType.big(color: c.ink)),
             const SizedBox(height: 2),

@@ -840,7 +840,7 @@ class _AreaPageState extends State<AreaPage> {
     if (t == null) {
       return AllyCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('NOT SURE YET?', style: AllyType.eyebrow(color: c.faint)),
+          Text('Not sure yet?', style: AllyType.eyebrow(color: c.faint)),
           const SizedBox(height: Sp.x1),
           Text('Try three small tastes of ${a.name}, then decide. Clarity comes from trying.', style: AllyType.body(color: c.ink)),
           const SizedBox(height: Sp.x3),
@@ -851,7 +851,7 @@ class _AreaPageState extends State<AreaPage> {
     if (!t.decide) {
       return AllyCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('TASTE ${(t.done + 1).clamp(1, t.total)} OF ${t.total}', style: AllyType.eyebrow(color: c.faint)),
+          Text('Taste ${(t.done + 1).clamp(1, t.total)} of ${t.total}', style: AllyType.eyebrow(color: c.faint)),
           const SizedBox(height: Sp.x1),
           Text('Not sure yet is fine. Each taste comes up in your free time; then you decide.', style: AllyType.body(color: c.ink)),
         ]),
@@ -860,7 +860,7 @@ class _AreaPageState extends State<AreaPage> {
     return AllyCard(
       strong: true,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('${t.done == 1 ? 'ONE TASTE' : '${t.done} TASTES'} DONE', style: AllyType.eyebrow(color: c.faint)),
+        Text('${t.done == 1 ? 'One taste' : '${t.done} tastes'} done', style: AllyType.eyebrow(color: c.faint)),
         const SizedBox(height: Sp.x1),
         Text('What now for ${a.name}?', style: AllyType.h2(color: c.ink)),
         const SizedBox(height: Sp.x4),
@@ -1013,7 +1013,7 @@ class _AreaPageState extends State<AreaPage> {
   Widget _section(AllyColors c, String title, List<Widget> children) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(title.toUpperCase(), style: AllyType.eyebrow(color: c.faint)),
+          Text(title, style: AllyType.eyebrow(color: c.faint)),
           const SizedBox(height: Sp.x3),
           ...children,
         ],

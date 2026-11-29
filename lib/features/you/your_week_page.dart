@@ -75,10 +75,10 @@ class _YourWeekPageState extends State<YourWeekPage> {
               ]),
             ]);
         return [
-          group('WORK DAYS', [for (final x in workDayChoices) x.$1], _days, (i) => _days = i),
-          if (_days >= 0 && !_noWork) group('WORK HOURS, INCLUDING TRAVEL', [for (final x in workHourChoices) x.$1], _hours, (i) => _hours = i),
-          group('YOU WAKE AROUND', [for (final x in wakeChoices) x.$1], _wake, (i) => _wake = i),
-          group('YOU SLEEP AROUND', [for (final x in sleepChoices) x.$1], _sleep, (i) => _sleep = i),
+          group('Work days', [for (final x in workDayChoices) x.$1], _days, (i) => _days = i),
+          if (_days >= 0 && !_noWork) group('Work hours, including travel', [for (final x in workHourChoices) x.$1], _hours, (i) => _hours = i),
+          group('You wake around', [for (final x in wakeChoices) x.$1], _wake, (i) => _wake = i),
+          group('You sleep around', [for (final x in sleepChoices) x.$1], _sleep, (i) => _sleep = i),
           if (_freeMinutes != null && _freeMinutes! > 0)
             AllyCard(strong: true, child: Text('That leaves about ${minutesLabel(_freeMinutes!)} a week that is yours.', style: AllyType.h2(color: c.ink))),
           if (_error != null) AllyNote(_error!),

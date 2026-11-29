@@ -80,14 +80,14 @@ class _TrackNumberSheetState extends State<TrackNumberSheet> {
         Text('One number that shows ${widget.areaName} moving. Add a reading whenever you check it.',
             style: AllyType.body(color: c.muted)),
         const SizedBox(height: Sp.x4),
-        _field(c, _name, 'WHAT', 'For example: Weight, Savings, Pages read'),
+        _field(c, _name, 'What', 'For example: Weight, Savings, Pages read'),
         const SizedBox(height: Sp.x3),
-        _field(c, _unit, 'UNIT (OPTIONAL)', 'kg, ₹, pages'),
+        _field(c, _unit, 'Unit (optional)', 'kg, ₹, pages'),
         const SizedBox(height: Sp.x3),
         Row(children: [
-          Expanded(child: _field(c, _start, 'NOW', '0', number: true)),
+          Expanded(child: _field(c, _start, 'Now', '0', number: true)),
           const SizedBox(width: Sp.x3),
-          Expanded(child: _field(c, _target, 'GOAL', '0', number: true)),
+          Expanded(child: _field(c, _target, 'Goal', '0', number: true)),
         ]),
         if (_problem != null) ...[
           const SizedBox(height: Sp.x2),

@@ -91,7 +91,7 @@ class _TrySheetState extends State<TrySheet> {
       if (tries == null)
         AllyButton(_busy ? 'Reading…' : 'Find things to try', wide: true, onPressed: _busy || _text.text.trim().length < 8 ? null : _find)
       else ...[
-        Text('PICK ONE, OR WRITE YOUR OWN', style: AllyType.eyebrow(color: c.faint)),
+        Text('Pick one, or write your own', style: AllyType.eyebrow(color: c.faint)),
         const SizedBox(height: Sp.x2),
         for (final t in tries)
           Padding(

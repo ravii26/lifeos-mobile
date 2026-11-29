@@ -415,7 +415,7 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
             ),
           ],
           const SizedBox(height: Sp.x4),
-          Text('AREA', style: AllyType.eyebrow(color: ctx.ac.faint)),
+          Text('Area', style: AllyType.eyebrow(color: ctx.ac.faint)),
           const SizedBox(height: Sp.x2),
           Wrap(spacing: Sp.x2, runSpacing: Sp.x2, children: [
             for (final a in d.areas) AllyChip(a.name, selected: a.name == area, onTap: () => set(() => area = a.name)),
@@ -530,10 +530,10 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
     return [
       Text('Your usual day', style: AllyType.h1(color: c.ink)),
       Text('Only what Ally can’t guess.', style: AllyType.body(color: c.muted)),
-      group('WORK OR COLLEGE DAYS', [for (final x in setupDayChoices) x.$1], d.days, (i) => d.days = i),
-      if (works) group('HOURS, INCLUDING TRAVEL', [for (final x in setupHourChoices) x.$1], d.hours, (i) => d.hours = i),
-      group('YOU WAKE AROUND', [for (final x in setupWakeChoices) x.$1], d.wake, (i) => d.wake = i),
-      group('LIGHTS OUT AROUND', [for (final x in setupSleepChoices) x.$1], d.sleep, (i) => d.sleep = i),
+      group('Work or college days', [for (final x in setupDayChoices) x.$1], d.days, (i) => d.days = i),
+      if (works) group('Hours, including travel', [for (final x in setupHourChoices) x.$1], d.hours, (i) => d.hours = i),
+      group('You wake around', [for (final x in setupWakeChoices) x.$1], d.wake, (i) => d.wake = i),
+      group('Lights out around', [for (final x in setupSleepChoices) x.$1], d.sleep, (i) => d.sleep = i),
       if (d.sleep != null)
         AllyCard(
           strong: true,

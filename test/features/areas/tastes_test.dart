@@ -92,7 +92,7 @@ void main() {
 
   testWidgets('an unsure area offers three tastes; editing one changes what starts', (t) async {
     final repo = await _open(t, _Repo());
-    expect(find.text('NOT SURE YET?'), findsOneWidget);
+    expect(find.text('Not sure yet?'), findsOneWidget);
     await _tap(t, find.text('Plan three tastes'));
     expect(repo.calls, contains('suggest:a1'));
     expect(find.text('Watch one wheel-throwing video'), findsOneWidget);
@@ -101,7 +101,7 @@ void main() {
     await _tap(t, find.text('Start the tastes'));
     expect(repo.calls.last,
         'start:Watch one wheel-throwing video/20|Shape a pinch pot from air-dry clay/45|Book one beginner class/90');
-    expect(find.text('TASTE 1 OF 3'), findsOneWidget);
+    expect(find.text('Taste 1 of 3'), findsOneWidget);
     await t.pump(const Duration(seconds: 5));
   });
 
@@ -123,7 +123,7 @@ void main() {
 
   testWidgets('progress shows while tastes are going', (t) async {
     await _open(t, _Repo()..round = {'done': 1, 'total': 3, 'decide': false});
-    expect(find.text('TASTE 2 OF 3'), findsOneWidget);
+    expect(find.text('Taste 2 of 3'), findsOneWidget);
     expect(find.text('Plan three tastes'), findsNothing);
   });
 

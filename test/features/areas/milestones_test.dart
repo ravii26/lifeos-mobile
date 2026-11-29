@@ -216,7 +216,7 @@ void main() {
     expect(find.text('Every step of "Run 5 km without stopping" is done. Reached it?'), findsOneWidget);
     await _tap(t, find.text('Yes, reached'));
     expect(repo.calls.single, 'reach:m1');
-    expect(find.text('MILESTONE REACHED · 2 OF 3'), findsOneWidget);
+    expect(find.text('Milestone reached · 2 of 3'), findsOneWidget);
     expect(find.text('Next: Run a 10 km race'), findsOneWidget);
     await _tap(t, find.text('Undo').last);
     expect(repo.calls.last, 'undo:act-reach');

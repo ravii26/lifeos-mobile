@@ -26,6 +26,10 @@ import '../you/decide_screen.dart';
 import '../you/private_page.dart';
 import 'day_sheets.dart';
 import 'day_shape.dart';
+import 'morning_card.dart';
+import '../../core/life/day_learning.dart' show DayLearning, Night;
+import 'errands_card.dart';
+import 'now_life_section.dart';
 import 'today_sheets.dart';
 import 'own_today_card.dart';
 import '../life/life_today_card.dart';
@@ -57,11 +61,16 @@ class _TodayScreenState extends State<TodayScreen> {
   String? _loadError;
   Timer? _minute;
 
+  // The morning card (MO1, MO2): put away for today, and last night if known.
+  bool _morningAway = false;
+  Night? _night;
+  int? _bedTarget;
+
   DateTime get _now => (widget.clock ?? DateTime.now)();
   int get _nowMin => _now.hour * 60 + _now.minute;
 
-  static const _weekdays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
-  static const _months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+  static const _weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   @override
   void initState() {
@@ -100,6 +109,36 @@ class _TodayScreenState extends State<TodayScreen> {
     } on ApiException catch (e) {
       if (mounted) setState(() => _loadError = _loaded ? null : e.message);
     }
+    if (_now.hour < 12) unawaited(_loadMorning());
+  }
+
+  Future<void> _loadMorning() async {
+    final away = await morningPutAway(_now);
+    final night = await lastNightToday(_now);
+    int? target;
+    try {
+      target = await DayLearning.target();
+    } catch (_) {}
+    if (mounted) {
+      setState(() {
+        _morningAway = away;
+        _night = night;
+        _bedTarget = target;
+      });
+    }
+  }
+
+  /// A tick on the morning card. The last one ends the morning with one
+  /// quiet line; the card goes by itself (MO1).
+  Future<void> _tickMorning(BuildContext themed, TodayItem item, List<TodayItem> morning) async {
+    final last = morning.where((i) => !i.done).length == 1;
+    await _tick(themed, item, doneText: last ? 'Morning done. The rest of it is yours.' : 'Done');
+  }
+
+  /// "Not today": the card goes for today, and nothing is said (MO2).
+  void _putMorningAway() {
+    setState(() => _morningAway = true);
+    unawaited(putMorningAway(_now));
   }
 
   // ---- actions ----
@@ -434,7 +473,7 @@ class _TodayScreenState extends State<TodayScreen> {
     }
   }
 
-  Future<void> _tick(BuildContext themed, TodayItem item) async {
+  Future<void> _tick(BuildContext themed, TodayItem item, {String doneText = 'Done'}) async {
     if (item.done) return;
     final cubit = context.read<NowCubit>();
     // Ticked at once; the server catches up, or it queues offline.
@@ -442,7 +481,7 @@ class _TodayScreenState extends State<TodayScreen> {
     try {
       final id = await _repo.respondNow(item.sourceType, item.id, 'DONE');
       placesRefresh.value++;
-      if (themed.mounted) _toast(themed, 'Done', undoId: id);
+      if (themed.mounted) _toast(themed, doneText, undoId: id);
       unawaited(cubit.load());
     } on QueuedOfflineException {
       if (themed.mounted) _toast(themed, "Saved offline. It'll sync when you're back online.");
@@ -499,7 +538,11 @@ class _TodayScreenState extends State<TodayScreen> {
     final cubit = context.read<NowCubit>();
     final now = _now;
     final free = freeWindow(_blocks, _nowMin);
-    final open = _items.where((i) => !i.done).length;
+    final morning = morningItems(_items);
+    final showMorning = _loaded && showMorningCard(now: now, morning: morning, putAway: _morningAway);
+    // While the morning card shows, its things are not repeated in the list.
+    final listed = showMorning ? _items.where((i) => !morning.contains(i)).toList() : _items;
+    final open = listed.where((i) => !i.done).length;
 
     return ColoredBox(
       color: c.bg,
@@ -516,7 +559,7 @@ class _TodayScreenState extends State<TodayScreen> {
             children: [
               Stagger(children: [
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${_weekdays[now.weekday - 1]} ${now.day} ${_months[now.month - 1]}', style: AllyType.eyebrow(color: c.faint)),
+                  Text('${_weekdays[now.weekday - 1]}, ${now.day} ${_months[now.month - 1]}', style: AllyType.eyebrow(color: c.faint)),
                   const SizedBox(height: Sp.x1),
                   Text(widget.firstName.isEmpty ? greeting(now.hour) : '${greeting(now.hour)}, ${widget.firstName}',
                       style: AllyType.h1(color: c.ink)),
@@ -532,6 +575,13 @@ class _TodayScreenState extends State<TodayScreen> {
                   ),
                 if (s.restart != null) _restart(c, cubit, s),
                 if (_blocks.isNotEmpty) _dial(themed, c, free),
+                if (showMorning)
+                  MorningCard(
+                    items: morning,
+                    sleep: sleepLine(_night, target: _bedTarget),
+                    onTick: (i) => _tickMorning(themed, i, morning),
+                    onNotToday: _putMorningAway,
+                  ),
                 _suggestion(themed, c, cubit, s, free),
                 if (s.advice != null) _advice(c, cubit, s),
                 AllyButton("I've got time",
@@ -552,7 +602,9 @@ class _TodayScreenState extends State<TodayScreen> {
                 RulesTodayCard(repo: _repo, clock: widget.clock),
                 OwnTodayCard(repo: _repo),
                 LifeTodayCard(repo: _repo),
-                _list(themed, c, open),
+                _list(themed, c, open, listed),
+                ErrandsCard(repo: _repo, clock: widget.clock),
+                NowLifeSection(repo: _repo),
                 if (!s.extras.isEmpty) AnytimeToday(extras: s.extras, busy: s.busy, cubit: cubit),
                 if (s.prep.isNotEmpty) _prep(c, s),
                 if (!s.sick && !s.restedToday)
@@ -588,7 +640,7 @@ class _TodayScreenState extends State<TodayScreen> {
     if (free == null) {
       label = 'Your day. No more free time today.';
       centre = Column(mainAxisSize: MainAxisSize.min, children: [
-        Text('TODAY', style: AllyType.eyebrow(color: c.faint)),
+        Text('Today', style: AllyType.eyebrow(color: c.faint)),
         const SizedBox(height: 4),
         Text(clock(_nowMin), style: AllyType.big(color: c.ink)),
         const SizedBox(height: 2),
@@ -599,7 +651,7 @@ class _TodayScreenState extends State<TodayScreen> {
           ? 'Your day. Free now for ${duration(free.minutes)}, until ${clock(free.end)}.'
           : 'Your day. Free at ${clock(free.start)} for ${duration(free.minutes)}.';
       centre = Column(mainAxisSize: MainAxisSize.min, children: [
-        Text(free.now ? 'FREE NOW' : 'FREE AT ${clock(free.start)}', style: AllyType.eyebrow(color: c.freeInk)),
+        Text(free.now ? 'Free now' : 'Free at ${clock(free.start)}', style: AllyType.eyebrow(color: c.freeInk)),
         const SizedBox(height: 4),
         Text(duration(free.minutes), style: AllyType.big(color: c.ink)),
         const SizedBox(height: 2),
@@ -662,12 +714,15 @@ class _TodayScreenState extends State<TodayScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(
-            child: Text(o.smaller ? 'SMALLER VERSION' : (s.focus ? 'DUE SOON' : 'RIGHT NOW'),
-                style: AllyType.eyebrow(color: inFree ? c.freeInk : c.faint)),
+            child: AllyKick(
+              o.smaller ? 'Smaller version' : (s.focus ? 'Due soon' : (inFree ? 'A good fit for now' : 'Right now')),
+              icon: o.smaller ? Icons.spa_outlined : (s.focus ? Icons.schedule_rounded : Icons.my_location_rounded),
+              color: inFree ? c.freeInk : null,
+            ),
           ),
           if (o.minutes > 0) Text(duration(o.minutes), style: AllyType.num(color: c.muted)),
         ]),
-        const SizedBox(height: Sp.x2),
+        const SizedBox(height: Sp.x3),
         Text(_shown(o), style: AllyType.h2(color: c.ink)),
         if (o.why.isNotEmpty) ...[
           const SizedBox(height: Sp.x1),
@@ -754,27 +809,24 @@ class _TodayScreenState extends State<TodayScreen> {
     );
   }
 
-  Widget _list(BuildContext themed, AllyColors c, int open) {
+  Widget _list(BuildContext themed, AllyColors c, int open, List<TodayItem> items) {
     if (!_loaded) {
       return _loadError == null
           ? const AllySkeleton(height: 120, radius: Rad.card)
           : Text(_loadError!, style: AllyType.small(color: c.faint));
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Row(children: [
-        Expanded(child: Text('TODAY', style: AllyType.eyebrow(color: c.faint))),
-        if (_items.isNotEmpty) Text('$open left', style: AllyType.num(color: c.faint, size: 12)),
-      ]),
-      const SizedBox(height: Sp.x3),
-      if (_items.isEmpty)
+      AllySectionHead('Today', note: items.isNotEmpty ? '$open left' : null),
+      const SizedBox(height: Sp.x2),
+      if (items.isEmpty)
         Text('Nothing else is planned for today.', style: AllyType.body(color: c.muted))
       else
         AllyCard(
           padding: const EdgeInsets.fromLTRB(Sp.x4, Sp.x1, Sp.x1, Sp.x1),
           child: Column(children: [
-            for (var i = 0; i < _items.length; i++) ...[
+            for (var i = 0; i < items.length; i++) ...[
               if (i > 0) Divider(color: c.line, height: 1),
-              _row(themed, c, _items[i]),
+              _row(themed, c, items[i]),
             ],
           ]),
         ),
@@ -803,7 +855,7 @@ class _TodayScreenState extends State<TodayScreen> {
       ]);
 
   Widget _prep(AllyColors c, NowState s) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('GET READY FOR TOMORROW', style: AllyType.eyebrow(color: c.faint)),
+        Text('Get ready for tomorrow', style: AllyType.eyebrow(color: c.faint)),
         const SizedBox(height: Sp.x2),
         for (final p in s.prep) Text('· $p', style: AllyType.body(color: c.muted)),
       ]);

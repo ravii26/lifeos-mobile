@@ -222,7 +222,7 @@ class _MilestoneSheetState extends State<MilestoneSheet> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
       Text('Edit milestone', style: AllyType.h2(color: c.ink)),
       const SizedBox(height: Sp.x3),
-      Text('NAME', style: AllyType.eyebrow(color: c.faint)),
+      Text('Name', style: AllyType.eyebrow(color: c.faint)),
       const SizedBox(height: Sp.x2),
       TextField(
         controller: _name,
@@ -287,7 +287,7 @@ class MilestoneReachedSheet extends StatelessWidget {
         ),
       ),
       const SizedBox(height: Sp.x4),
-      Text('MILESTONE REACHED · $reached OF $total', textAlign: TextAlign.center, style: AllyType.eyebrow(color: c.faint)),
+      Text('Milestone reached · $reached of $total', textAlign: TextAlign.center, style: AllyType.eyebrow(color: c.faint)),
       const SizedBox(height: Sp.x1),
       Text(title, textAlign: TextAlign.center, style: AllyType.h2(color: c.ink)),
       const SizedBox(height: Sp.x3),

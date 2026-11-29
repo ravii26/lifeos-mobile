@@ -130,7 +130,7 @@ class _CompletionScreenState extends State<CompletionScreen> with SingleTickerPr
                         ),
                       ),
                       const SizedBox(height: Sp.x5),
-                      Text('DONE', style: AllyType.eyebrow(color: c.faint)),
+                      Text('Done', style: AllyType.eyebrow(color: c.faint)),
                       const SizedBox(height: Sp.x1),
                       Text(_headline, textAlign: TextAlign.center, style: AllyType.h1(color: c.ink)),
                       const SizedBox(height: Sp.x2),

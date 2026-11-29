@@ -67,7 +67,7 @@ class _PlanModeSheetState extends State<PlanModeSheet> {
         Text('For when you know things will shift, like after a deadline or a move. It happens on that day by itself.',
             style: AllyType.body(color: c.muted)),
         const SizedBox(height: Sp.x4),
-        Text('${widget.areaName.toUpperCase()} BECOMES', style: AllyType.eyebrow(color: c.faint)),
+        Text('${widget.areaName} becomes', style: AllyType.eyebrow(color: c.faint)),
         const SizedBox(height: Sp.x2),
         AllySegmented<AreaMode>(
           options: {for (final m in AreaMode.values.where((m) => m != widget.current)) m: m.label},
@@ -77,7 +77,7 @@ class _PlanModeSheetState extends State<PlanModeSheet> {
         const SizedBox(height: Sp.x1),
         Text(_mode.meaning, style: AllyType.small(color: c.faint)),
         const SizedBox(height: Sp.x4),
-        Text('FROM', style: AllyType.eyebrow(color: c.faint)),
+        Text('From', style: AllyType.eyebrow(color: c.faint)),
         const SizedBox(height: Sp.x2),
         Wrap(spacing: Sp.x2, runSpacing: Sp.x2, children: [
           for (final (label, day) in _quick)

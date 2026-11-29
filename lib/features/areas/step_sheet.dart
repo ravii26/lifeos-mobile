@@ -101,7 +101,7 @@ class _StepSheetState extends State<StepSheet> {
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: Sp.x4),
-        Text('HOW LONG', style: AllyType.eyebrow(color: c.faint)),
+        Text('How long', style: AllyType.eyebrow(color: c.faint)),
         const SizedBox(height: Sp.x2),
         Wrap(spacing: Sp.x2, runSpacing: Sp.x2, children: [
           for (final m in _choices)
@@ -117,7 +117,7 @@ class _StepSheetState extends State<StepSheet> {
           }),
         ),
         const SizedBox(height: Sp.x4),
-        Text('ENERGY IT TAKES', style: AllyType.eyebrow(color: c.faint)),
+        Text('Energy it takes', style: AllyType.eyebrow(color: c.faint)),
         const SizedBox(height: Sp.x2),
         AllySegmented<String>(
           options: const {'LOW': 'Light', 'NORMAL': 'Normal', 'HIGH': 'Demanding'},
@@ -134,7 +134,7 @@ class _StepSheetState extends State<StepSheet> {
           style: AllyType.small(color: c.faint),
         ),
         const SizedBox(height: Sp.x4),
-        Text('SMALLER VERSION', style: AllyType.eyebrow(color: c.faint)),
+        Text('Smaller version', style: AllyType.eyebrow(color: c.faint)),
         const SizedBox(height: Sp.x2),
         TextField(
           controller: _smaller,

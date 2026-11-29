@@ -19,6 +19,12 @@ final ValueNotifier<Starter?> starterRequest = ValueNotifier<Starter?>(null);
 /// Bumped to open Talk from a place that has no way to reach the shell.
 final ValueNotifier<int> talkRequest = ValueNotifier<int>(0);
 
+/// Bumped by the mic on Now's capture bar: Talk opens and starts listening.
+final ValueNotifier<int> talkListenRequest = ValueNotifier<int>(0);
+
+/// Bumped by "Explore" on Now's "Your life": the shell shows the Life tab.
+final ValueNotifier<int> lifeTabRequest = ValueNotifier<int>(0);
+
 extension StarterInfo on Starter {
   String get label => switch (this) {
         Starter.goal => 'Plan a goal',

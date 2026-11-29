@@ -134,7 +134,7 @@ class _RemindersCheckScreenState extends State<RemindersCheckScreen> with Widget
         AllyButton('Send a test reminder', kind: AllyButtonKind.secondary, wide: true, onPressed: _test),
         if (_testNote != null) AllyNote(_testNote!),
         Text('$_pending set on this phone.', style: AllyType.small(color: c.faint)),
-        Text('NEXT UP', style: AllyType.eyebrow(color: c.faint)),
+        Text('Next up', style: AllyType.eyebrow(color: c.faint)),
         if (_loadingReminders)
           const AllySkeleton(height: 64, radius: Rad.card)
         else if (upcoming.isEmpty)

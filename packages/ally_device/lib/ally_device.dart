@@ -20,6 +20,17 @@ class AllyDevice {
     }
   }
 
+  /// When the next alarm clock rings, or null (none set, or off Android).
+  /// Read only: Ally never sets or moves an alarm itself.
+  static Future<DateTime?> nextAlarm() async {
+    try {
+      final ms = await _channel.invokeMethod<num>('nextAlarm');
+      return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms.toInt());
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// The battery now, or null when it can't be read.
   static Future<({int level, bool charging, bool saver})?> battery() async {
     try {

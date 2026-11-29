@@ -172,7 +172,7 @@ class _MemoriesPageState extends State<MemoriesPage> {
           if (current.isNotEmpty) youRows(c, [for (final m in current) row(m)]),
           if (past.isNotEmpty)
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('NO LONGER TRUE', style: AllyType.eyebrow(color: c.faint)),
+              Text('No longer true', style: AllyType.eyebrow(color: c.faint)),
               const SizedBox(height: Sp.x2),
               youRows(c, [for (final m in past) row(m)]),
             ]),

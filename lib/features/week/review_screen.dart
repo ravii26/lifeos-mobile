@@ -243,7 +243,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                   Text('Next: ${a.nextSteps.take(3).map((s) => s.title).join(' · ')}', style: AllyType.body(color: c.muted)),
                 ],
                 const SizedBox(height: Sp.x3),
-                Text('HOW DID THIS WEEK FEEL?', style: AllyType.eyebrow(color: c.faint)),
+                Text('How did this week feel?', style: AllyType.eyebrow(color: c.faint)),
                 const SizedBox(height: Sp.x2),
                 AllySegmented<PlanFeel>(
                   options: {for (final f in PlanFeel.values) f: f.label},

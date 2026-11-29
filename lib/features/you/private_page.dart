@@ -140,7 +140,7 @@ class _PrivatePageState extends State<PrivatePage> {
           return [
             AllyCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text('WRITE IT OUT', style: AllyType.eyebrow(color: c.faint)),
+                Text('Write it out', style: AllyType.eyebrow(color: c.faint)),
                 const SizedBox(height: Sp.x2),
                 TextField(
                   controller: _text,
@@ -157,7 +157,7 @@ class _PrivatePageState extends State<PrivatePage> {
             ),
             AllyCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text('SAY IT OUT LOUD', style: AllyType.eyebrow(color: c.faint)),
+                Text('Say it out loud', style: AllyType.eyebrow(color: c.faint)),
                 const SizedBox(height: Sp.x1),
                 Text('Explain something you learned in two minutes. Good practice for speaking, and it can become a video later.', style: AllyType.body(color: c.muted)),
                 const SizedBox(height: Sp.x3),

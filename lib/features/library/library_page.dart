@@ -210,11 +210,11 @@ class _LibraryPageState extends State<LibraryPage> {
           ]),
         ),
       if (waiting.isNotEmpty)
-        group('WAITING FOR A DECISION', [
+        group('Waiting for a decision', [
           for (final s in waiting) _row(c, title: title(s), tag: 'Decide what it is for', onTap: () => _decideSave(themed, '${s['id']}')),
         ]),
       if (later.isNotEmpty)
-        group('TO WATCH', [
+        group('To watch', [
           for (final s in later)
             _row(c,
                 title: title(s),
@@ -222,7 +222,7 @@ class _LibraryPageState extends State<LibraryPage> {
                 trail: AllyButton('Watched', kind: AllyButtonKind.ghost, semanticLabel: 'Watched: ${title(s)}', onPressed: () => _watched(themed, s))),
         ]),
       if (low.isNotEmpty)
-        group('FOR A LOW DAY', [
+        group('For a low day', [
           for (final s in low) _row(c, title: title(s), tag: 'Shown when you tap "I\'m feeling…"'),
         ]),
       AllyButton('Save a link', kind: AllyButtonKind.secondary, icon: Icons.add_rounded, wide: true, onPressed: () => _newSave(themed)),
@@ -402,7 +402,7 @@ class PersonPage extends StatelessWidget {
       sub: personLine(person, (clock ?? DateTime.now)()),
       children: (themed, c) => [
         Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('THINGS THEY TOLD YOU', style: AllyType.eyebrow(color: c.faint)),
+          Text('Things they told you', style: AllyType.eyebrow(color: c.faint)),
           const SizedBox(height: Sp.x2),
           if (told.isEmpty)
             Text('Nothing yet. Tell Ally, for example "$name told me about a new job".', style: AllyType.body(color: c.muted))
@@ -475,7 +475,7 @@ class _DraftCardState extends State<_DraftCard> {
     }
     return AllyCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text("ALLY'S DRAFT · YOU SEND IT", style: AllyType.eyebrow(color: c.faint)),
+        Text("Ally's draft · you send it", style: AllyType.eyebrow(color: c.faint)),
         const SizedBox(height: Sp.x2),
         Text(draft, style: AllyType.body(color: c.ink)),
         if (_byCode) ...[const SizedBox(height: Sp.x1), Text('A plain opener, written without AI.', style: AllyType.small(color: c.faint))],

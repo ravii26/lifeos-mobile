@@ -1,5 +1,6 @@
 package ally.device
 
+import android.app.AlarmManager
 import android.app.AppOpsManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
@@ -21,6 +22,8 @@ import io.flutter.plugin.common.MethodChannel
  * - screenEvents(hours): when the screen went on and off ([time, on?]),
  *   needs "usage access", null without it.
  * - battery(): level 0-100, charging, and whether battery saver is on.
+ * - nextAlarm(): when the next alarm clock rings (ms), or null. Read only;
+ *   Ally never sets or changes an alarm itself.
  */
 class AllyDevicePlugin : FlutterPlugin {
     private var channel: MethodChannel? = null
@@ -53,6 +56,10 @@ class AllyDevicePlugin : FlutterPlugin {
                         val charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
                         val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
                         result.success(mapOf("level" to level, "charging" to charging, "saver" to pm.isPowerSaveMode))
+                    }
+                    "nextAlarm" -> {
+                        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+                        result.success(am.nextAlarmClock?.triggerTime)
                     }
                     else -> result.notImplemented()
                 }

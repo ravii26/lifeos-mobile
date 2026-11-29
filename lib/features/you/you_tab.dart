@@ -260,7 +260,7 @@ class _YouTabState extends State<YouTab> {
           children: [
             Stagger(children: [
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(widget.user.guest ? 'NOT SAVED YET' : widget.user.email.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: AllyType.eyebrow(color: c.faint)),
+                Text(widget.user.guest ? 'Not saved yet' : widget.user.email, maxLines: 1, overflow: TextOverflow.ellipsis, style: AllyType.eyebrow(color: c.faint)),
                 const SizedBox(height: Sp.x1),
                 Text(widget.user.name.trim().isEmpty ? 'You' : widget.user.name, style: AllyType.h1(color: c.ink)),
               ]),
@@ -289,9 +289,9 @@ class _YouTabState extends State<YouTab> {
                   ]),
                 ),
               ),
-              _group(c, 'YOUR THINGS', things),
-              _group(c, 'ALLY', ally),
-              _group(c, 'ACCOUNT', account),
+              _group(c, 'Your things', things),
+              _group(c, 'Ally', ally),
+              _group(c, 'Account', account),
               AllyButton('Sign out', kind: AllyButtonKind.ghost, onPressed: () => _signOut(themed)),
             ]),
           ],

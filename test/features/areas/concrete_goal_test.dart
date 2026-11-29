@@ -116,7 +116,7 @@ void main() {
     expect(find.text('What do you want?'), findsOneWidget);
     await _answer(t);
     expect(repo.calls.single, 'propose:Learn to play the guitar|I enjoy it|Just try it a few times|60');
-    expect(find.text('DRAFT 1 · GOOD ENOUGH TO START'), findsOneWidget);
+    expect(find.text('Draft 1 · Good enough to start'), findsOneWidget);
     expect(find.text('Pick three songs you like'), findsOneWidget);
     expect(find.text('First full song'), findsOneWidget);
     expect(find.textContaining('You said about 1 h'), findsOneWidget);
@@ -173,7 +173,7 @@ void main() {
     await _tap(t, find.text('Make a goal concrete'));
     await _answer(t);
     await _tap(t, find.text('Start step one · 15 min'));
-    expect(find.text('MUSIC · 15 MIN'), findsOneWidget);
+    expect(find.text('Music · 15 min'), findsOneWidget);
     expect(find.text('Pick three songs you like'), findsOneWidget);
 
     await _tap(t, find.text('Done'));

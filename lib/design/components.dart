@@ -435,8 +435,64 @@ class ModeTag extends StatelessWidget {
           borderRadius: BorderRadius.circular(Rad.tag),
           border: Border.all(color: c.line)),
       child: Text(mode,
-          style: AllyType.eyebrow(color: c.muted).copyWith(letterSpacing: 0)),
+          style: AllyType.eyebrow(color: c.muted).copyWith(fontSize: 12)),
     );
+  }
+}
+
+/// A section heading inside a page, with an optional way to see more
+/// ("Today" … "See all ›"), as in the frozen design.
+class AllySectionHead extends StatelessWidget {
+  final String title;
+  final String? note;
+  final String? action;
+  final VoidCallback? onAction;
+  const AllySectionHead(this.title, {super.key, this.note, this.action, this.onAction});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ac;
+    return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+      Expanded(child: Text(title, style: AllyType.h3(color: c.ink))),
+      if (note != null) Flexible(child: Text(note!, textAlign: TextAlign.end, style: AllyType.small(color: c.faint))),
+      if (action != null)
+        Pressable(
+          onTap: onAction,
+          semanticLabel: action,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 40),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(action!, style: AllyType.small(color: c.muted, w: FontWeight.w600)),
+              Icon(Icons.chevron_right_rounded, size: 18, color: c.muted),
+            ]),
+          ),
+        ),
+    ]);
+  }
+}
+
+/// The small line above a card's title: a round badge with an icon, then a
+/// few words ("A good fit for now"), as in the frozen design.
+class AllyKick extends StatelessWidget {
+  final String text;
+  final IconData icon;
+  final Color? color;
+  const AllyKick(this.text, {super.key, required this.icon, this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ac;
+    final tint = color ?? c.muted;
+    return Row(children: [
+      Container(
+        width: 26,
+        height: 26,
+        decoration: BoxDecoration(color: tint.withValues(alpha: 0.16), shape: BoxShape.circle),
+        child: Icon(icon, size: 15, color: tint),
+      ),
+      const SizedBox(width: Sp.x2),
+      Expanded(child: Text(text, style: AllyType.eyebrow(color: color ?? c.faint))),
+    ]);
   }
 }
 

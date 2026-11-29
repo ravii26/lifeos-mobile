@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/api/api_exception.dart';
 import '../../core/life/day_learning.dart';
+import '../../core/life/wake_check.dart';
+import '../today/day_shape.dart' show blocksForWeekday;
 import '../../data/models/json.dart';
 import '../../data/repositories/life_repository.dart';
 import '../../design/components.dart';
@@ -59,6 +61,13 @@ class _RoutineSheetState extends State<RoutineSheet> {
     final today = d['today'] as Json;
     setState(() => (_busy = true, _error = null));
     try {
+      // The wake time before this change, for "Go back" if early mornings don't fit (wake_check.dart).
+      int? before;
+      try {
+        final now = DateTime.now();
+        final blocks = blocksForWeekday(await widget.repo.daySchedule(), now.weekday % 7);
+        if (blocks.isNotEmpty) before = blocks.first.start;
+      } catch (_) {}
       final r = await widget.repo.applyRoutine(
         text: _text.text.trim(),
         wake: '${today['wake']}',
@@ -73,6 +82,7 @@ class _RoutineSheetState extends State<RoutineSheet> {
         final wake = d['wake'] as String?;
         await DayLearning.setWakeTarget(wake == null ? null : _min(wake));
       }
+      if (before != null) await WakeCheckStore.setBefore(before);
       placesRefresh.value++;
       if (mounted) Navigator.of(context).pop(r);
     } on ApiException catch (e) {

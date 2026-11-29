@@ -161,7 +161,7 @@ class _RemindersPageState extends State<RemindersPage> {
           else
             for (final e in groups.entries)
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text(e.key.toUpperCase(), style: AllyType.eyebrow(color: c.faint)),
+                Text(e.key, style: AllyType.eyebrow(color: c.faint)),
                 const SizedBox(height: Sp.x2),
                 youRows(c, [
                   for (final r in e.value)

@@ -182,7 +182,7 @@ class _WhenPickerState extends State<WhenPicker> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('WHEN', style: AllyType.eyebrow(color: c.faint)),
+        Text('When', style: AllyType.eyebrow(color: c.faint)),
         const SizedBox(height: Sp.x2),
         AllySegmented<String>(
           options: const {'ANY': 'Anytime', 'ON': 'On a day', 'BY': 'By a day'},
