@@ -3,7 +3,9 @@ import 'package:intl/intl.dart';
 
 import '../../core/di/service_locator.dart';
 import '../../core/notifications/notification_service.dart';
+import '../../core/system/maker_steps.dart';
 import '../../core/system/system_settings.dart';
+import 'package:ally_device/ally_device.dart';
 import '../../data/models/chat.dart';
 import '../../data/repositories/life_repository.dart';
 import '../../design/components.dart';
@@ -26,6 +28,8 @@ class _RemindersCheckScreenState extends State<RemindersCheckScreen> with Widget
   bool? _notifications;
   bool? _exact;
   bool? _battery;
+  // The phone maker's own battery steps (TC3); null for makers that don't need any.
+  String? _makerSteps;
   int _pending = 0;
   List<Reminder> _reminders = const [];
   bool _loadingReminders = true;
@@ -55,8 +59,10 @@ class _RemindersCheckScreenState extends State<RemindersCheckScreen> with Widget
     final n = NotificationService.instance;
     final results = await Future.wait([n.notificationsAllowed(), n.canScheduleExact(), SystemSettings.isBatteryUnrestricted()]);
     final pending = await n.pendingReminderCount();
+    final maker = await AllyDevice.maker();
     if (!mounted) return;
     setState(() {
+      _makerSteps = makerBatterySteps(maker);
       _notifications = results[0];
       _exact = results[1];
       _battery = results[2];
@@ -127,10 +133,20 @@ class _RemindersCheckScreenState extends State<RemindersCheckScreen> with Widget
             ok: _battery,
             title: 'Battery: Unrestricted',
             fix: 'Fix',
-            why: "Samsung's battery saver stops reminders. Choose \"Allow\", or Battery → Unrestricted.",
+            why: 'Battery savers can stop reminders. Choose "Allow", or Battery → Unrestricted.',
             onFix: SystemSettings.requestBatteryUnrestricted,
           ),
         ]),
+        if (_makerSteps != null)
+          AllyCard(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('On this phone', style: AllyType.body(color: c.ink, w: FontWeight.w600)),
+              const SizedBox(height: Sp.x1),
+              Text(_makerSteps!, style: AllyType.small(color: c.muted)),
+              const SizedBox(height: Sp.x1),
+              Text('Then send a test reminder below to see it arrive.', style: AllyType.small(color: c.faint)),
+            ]),
+          ),
         AllyButton('Send a test reminder', kind: AllyButtonKind.secondary, wide: true, onPressed: _test),
         if (_testNote != null) AllyNote(_testNote!),
         Text('$_pending set on this phone.', style: AllyType.small(color: c.faint)),

@@ -156,6 +156,12 @@ class _DayLearningPageState extends State<DayLearningPage> with WidgetsBindingOb
                     const SizedBox(height: Sp.x2),
                   ],
                   AllyButton('Open usage access', kind: _health != 'unavailable' ? AllyButtonKind.secondary : AllyButtonKind.main, wide: true, onPressed: DayLearning.openSettings),
+                  const SizedBox(height: Sp.x2),
+                  // Android blocks this for apps installed outside the Play Store (TC6), once.
+                  Text(
+                    'If Android says "Restricted setting": open App info for Ally, tap ⋮ at the top right, then "Allow restricted settings", and try again.',
+                    style: AllyType.small(color: c.faint),
+                  ),
                 ]),
               )
             else if (learned == null)

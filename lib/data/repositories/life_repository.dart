@@ -1368,6 +1368,12 @@ class LifeRepository {
   /// Today by part of the day, this week, goals, habits.
   Future<Map<String, dynamic>> plan() async => (await _api.get('/now/plan')) as Map<String, dynamic>;
 
+  /// A late wake: this morning's plans move to the evening, today only (RC5).
+  Future<Json> moveMorning() async => (await _api.post('/life/move-morning')) as Json;
+
+  /// "Rest" chosen in free time: kept once a day for the week story (GY12).
+  Future<void> restChosen() async => _api.post('/life/rest', queueOffline: true);
+
   /// Today's food log; `on` is false (and nothing else) unless they turned it on.
   Future<Json> food() async => (await _api.get('/life/food')) as Json;
 

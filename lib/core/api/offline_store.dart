@@ -31,6 +31,17 @@ class OfflineStore {
     '/assistant/reminders',
     '/assistant/memories',
     '/settings',
+    // Everything daily works offline or with the server down (DS9, TC1, TC11).
+    '/now/agenda',
+    '/now/errands',
+    '/life',
+    '/life/food',
+    '/entries',
+    '/entries/today',
+    '/entries/last',
+    '/ally-notes/for-today',
+    '/steps/to-sort',
+    '/log/overview',
   ];
 
   static bool shouldCache(String path) => cachedPaths.any((p) => path == p || path.startsWith('$p?'));

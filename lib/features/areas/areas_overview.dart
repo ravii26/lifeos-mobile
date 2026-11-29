@@ -68,6 +68,9 @@ class TrackedNumber {
   final String trend;
   final List<double> points;
 
+  /// A festival in the last ten days (FD7): a rise is met calmly.
+  final bool afterFestival;
+
   const TrackedNumber({
     required this.projectId,
     required this.name,
@@ -79,6 +82,7 @@ class TrackedNumber {
     this.weeklyChange,
     this.trend = 'TOO_EARLY',
     this.points = const [],
+    this.afterFestival = false,
   });
 
   factory TrackedNumber.fromJson(Json j) => TrackedNumber(
@@ -92,6 +96,7 @@ class TrackedNumber {
         weeklyChange: j['weeklyChange'] == null ? null : asDouble(j['weeklyChange']),
         trend: asString(j['trend'], 'TOO_EARLY'),
         points: ((j['points'] as List?) ?? const []).whereType<Json>().map((p) => asDouble(p['value'])).toList(),
+        afterFestival: asBool(j['afterFestival']),
       );
 
   /// 72.4 → "72.4", 72.0 → "72".
@@ -111,7 +116,7 @@ class TrackedNumber {
             ? 'Moving the right way'
             : 'Moving the right way, about ${show(weeklyChange!.abs())}$_u a week',
         'STALLED' => 'Holding steady lately',
-        'AWAY' => 'Drifting the other way lately. That happens.',
+        'AWAY' => afterFestival ? 'Festival week. It usually settles in a few days.' : 'Drifting the other way lately. That happens.',
         _ => 'A few more readings and the trend shows',
       };
 }

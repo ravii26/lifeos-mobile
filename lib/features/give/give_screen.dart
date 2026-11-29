@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'highlight.dart';
+
 import '../../core/api/api_exception.dart';
 import '../../data/repositories/life_repository.dart';
 import '../../design/appearance.dart';
@@ -36,6 +38,8 @@ class _GiveScreenState extends State<GiveScreen> {
 
   /// Said under the box after reading a file.
   String? _fromFile;
+  // A book page's line worth trying (CP5), after a photo is read.
+  String? _highlight;
 
   /// Null while typing; the list once read.
   List<GivenItem>? _items;
@@ -123,6 +127,7 @@ class _GiveScreenState extends State<GiveScreen> {
     final before = _text.text.trim();
     final read = '${before.isEmpty ? '' : '$before\n\n'}${r['text']}';
     setState(() {
+      _highlight = pageHighlight('${r['text']}');
       _text.text = read.length > _max ? read.substring(0, _max) : read;
       _fromFile = r['cut'] == true || read.length > _max ? 'Only the first part fitted. Send the rest separately.' : 'This is what I could read. Check it, then tap “Read it”.';
     });
@@ -299,6 +304,19 @@ class _GiveScreenState extends State<GiveScreen> {
     const SizedBox(height: Sp.x4),
     if (_error != null) ...[AllyNote(_error!), const SizedBox(height: Sp.x3)],
     if (_fromFile != null && !_busy) ...[AllyNote(_fromFile!), const SizedBox(height: Sp.x3)],
+    if (_highlight != null && !_busy) ...[
+      AllyCard(
+        strong: true,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const AllyKick('From this page', icon: Icons.format_quote_rounded),
+          const SizedBox(height: Sp.x3),
+          Text('“$_highlight”', style: AllyType.body(color: c.ink, w: FontWeight.w500)),
+          const SizedBox(height: Sp.x3),
+          AllyButton('Try this for a week', wide: true, icon: Icons.lightbulb_outline_rounded, onPressed: () => openTrySheet(themed, widget.repo, text: _highlight!)),
+        ]),
+      ),
+      const SizedBox(height: Sp.x3),
+    ],
     if (_busy)
       const AllySkeleton(height: 160, radius: Rad.card)
     else ...[

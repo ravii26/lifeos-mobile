@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../core/api/api_client.dart';
 import '../../core/di/service_locator.dart';
+import '../../core/life/timezone_sync.dart';
 import '../../core/intents/capture_intent_bus.dart';
 import '../../core/notifications/agenda_sync.dart';
 import '../../core/notifications/notification_service.dart';
@@ -59,6 +61,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     // reminder is set, with the reason (doc 17).
     // Behaviour signal: the app was opened (once per session, on shell mount).
     getIt<LifeRepository>().recordBehavior('APP_OPEN').ignore();
+    // A new time zone: the day follows local time (TC8). Behind the first frame.
+    TimezoneSync.check(getIt<ApiClient>()).ignore();
 
     starterRequest.addListener(_toTalk);
     talkRequest.addListener(_openTalk);
@@ -133,6 +137,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
+    TimezoneSync.check(getIt<ApiClient>()).ignore();
     final context = _cubitContext;
     getIt<LifeRepository>().syncOffline().then((_) {
       if (context == null || !context.mounted) return;
@@ -188,7 +193,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         // Still loaded: it schedules the nightly nudge and answers it from the notification.
         BlocProvider(create: (_) => TonightCubit(getIt<LifeRepository>())..load()),
         BlocProvider(create: (_) => NowCubit(getIt<LifeRepository>())..load()),
-        BlocProvider(create: (_) => ChatCubit(getIt<LifeRepository>())),
+        // Anything told while offline is sent once Ally can be reached (CP10).
+        BlocProvider(create: (_) => ChatCubit(getIt<LifeRepository>())..retryPending()),
       ],
       child: Builder(builder: (context) {
         _cubitContext = context;

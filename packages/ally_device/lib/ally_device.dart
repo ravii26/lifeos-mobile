@@ -20,6 +20,15 @@ class AllyDevice {
     }
   }
 
+  /// The phone's maker in lower case ("vivo", "xiaomi", "samsung"), or null.
+  static Future<String?> maker() async {
+    try {
+      return await _channel.invokeMethod<String>('maker');
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// When the next alarm clock rings, or null (none set, or off Android).
   /// Read only: Ally never sets or moves an alarm itself.
   static Future<DateTime?> nextAlarm() async {

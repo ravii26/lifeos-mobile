@@ -16,6 +16,7 @@ import '../../data/models/habit.dart';
 import '../../data/models/tonight.dart';
 import '../../data/repositories/life_repository.dart';
 import '../api/api_client.dart' show QueuedOfflineException;
+import '../api/pending_talk.dart';
 import '../api/api_exception.dart';
 import '../di/service_locator.dart';
 import 'package:ally_device/ally_device.dart';
@@ -534,6 +535,14 @@ class NotificationService {
         at = shaped.at;
         title = shaped.title;
         body = shaped.body;
+        // A late wake (RC5): this morning's plans move to the evening, once a day, then the day is fetched again.
+        if (shaped.kind == MorningKind.late) {
+          final moved = await _moveMorningOnce(now);
+          if (moved != null) {
+            body = '${body.split('\n').first}\n$moved';
+            _resyncSoon = true;
+          }
+        }
       }
       if (!at.isAfter(now)) continue;
       // Low battery: what's unasked in the next 90 minutes waits for the next check.
@@ -549,21 +558,34 @@ class NotificationService {
         final already = backoff.of(kind).where((r) => r.day == day).firstOrNull;
         // Already answered or decided for that day: keep it as it was.
         if (already?.outcome == MomentOutcome.answered || already?.outcome == MomentOutcome.skipped) continue;
-        switch (MomentBackoff.plan(backoff.of(kind), stopped: backoff.stopped.contains(kind), told: backoff.told.contains(kind))) {
-          case MomentPlan.off:
-            continue;
-          case MomentPlan.skip:
-            backoff.mark(kind, day, MomentOutcome.skipped);
-            continue;
-          case MomentPlan.tellStopped:
-            // Said once, at the time the message would have come.
-            backoff.stopped.add(kind);
-            backoff.told.add(kind);
-            title = 'Ally';
-            body = MomentBackoff.stoppedLine(kind);
-            stoppedNote = true;
-          case MomentPlan.send:
-            backoff.mark(kind, day, MomentOutcome.scheduled, at: at, version: version);
+        // The same evening of the week ignored three times running (FR5): that day stops, said once.
+        final ctx = MomentBackoff.contextKey(kind, day);
+        if (kind == 'FREE' && (backoff.stopped.contains(ctx) || MomentBackoff.contextStops(backoff.of(kind), day))) {
+          if (backoff.told.contains(ctx)) continue;
+          backoff.stopped.add(ctx);
+          backoff.told.add(ctx);
+          title = 'Ally';
+          body = MomentBackoff.contextLine(day);
+          stoppedNote = true;
+        } else {
+          switch (MomentBackoff.plan(backoff.of(kind), stopped: backoff.stopped.contains(kind), told: backoff.told.contains(kind))) {
+            case MomentPlan.off:
+              continue;
+            case MomentPlan.skip:
+              backoff.mark(kind, day, MomentOutcome.skipped);
+              continue;
+            case MomentPlan.tellStopped:
+              // Said once, at the time the message would have come.
+              backoff.stopped.add(kind);
+              backoff.told.add(kind);
+              title = 'Ally';
+              body = MomentBackoff.stoppedLine(kind);
+              stoppedNote = true;
+            case MomentPlan.send:
+              // Ignored last time (WK9): the morning comes as one line, before any quiet day or stop.
+              if (kind == 'MORNING' && MomentBackoff.ignoredInARow(backoff.of(kind)) >= 1) body = body.split('\n').first;
+              backoff.mark(kind, day, MomentOutcome.scheduled, at: at, version: version);
+          }
         }
       }
       final actions = <AndroidNotificationAction>[
@@ -619,6 +641,30 @@ class NotificationService {
       slot++;
     }
     await MomentBackoff.save(backoff);
+    // The morning's plans moved (RC5): fetch the day again so their old times don't ring.
+    if (_resyncSoon) {
+      _resyncSoon = false;
+      try {
+        await syncAgenda(await getIt<LifeRepository>().agenda());
+      } catch (_) {}
+    }
+  }
+
+  bool _resyncSoon = false;
+  static const _prefsMovedMorning = 'ally_morning_moved_v1';
+
+  /// Asks the server once a day to move this morning's plans to the evening. The line to say, or null.
+  Future<String?> _moveMorningOnce(DateTime now) async {
+    final day = '${now.year}-${now.month}-${now.day}';
+    if (await _readPref(_prefsMovedMorning) == day) return null;
+    await _writePref(_prefsMovedMorning, day);
+    try {
+      final r = await getIt<LifeRepository>().moveMorning();
+      final m = r['message'];
+      return m is String && m.isNotEmpty ? m : null;
+    } catch (_) {
+      return null;
+    }
   }
 
   /// After midnight, still on the phone, with an alarm that leaves little
@@ -852,6 +898,8 @@ class NotificationService {
                       channelDescription: _agendaChannel.channelDescription, color: _tint, timeoutAfter: 20000)));
           return true;
         case 'AG_REST':
+          // Rest by choice counts in the week story (GY12).
+          await repo.restChosen().catchError((_) {});
           await _plugin.show(
               r.id ?? agendaBase,
               'Rest it is',
@@ -864,11 +912,19 @@ class NotificationService {
           // Words typed on the notification go to Ally like Talk; the answer comes back in place.
           final words = r.input?.trim() ?? '';
           if (words.isEmpty) return true;
-          final reply = await repo.chat(words, const []);
+          String answer;
+          try {
+            answer = (await repo.chat(words, const [])).reply;
+          } on ApiException catch (e) {
+            if (e.statusCode != null && e.statusCode! < 502) rethrow;
+            // Offline or the server is down (CP10): kept on the phone, answered when Ally is back.
+            await PendingTalk.add(words);
+            answer = "Kept. I'll answer when you're back online.";
+          }
           await _plugin.show(
             r.id ?? agendaBase,
             'Ally',
-            reply.reply,
+            answer,
             NotificationDetails(
               android: AndroidNotificationDetails(_agendaChannel.channelId, _agendaChannel.channelName,
                   channelDescription: _agendaChannel.channelDescription,

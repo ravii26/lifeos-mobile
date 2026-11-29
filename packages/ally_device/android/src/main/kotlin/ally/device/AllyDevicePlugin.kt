@@ -57,6 +57,7 @@ class AllyDevicePlugin : FlutterPlugin {
                         val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
                         result.success(mapOf("level" to level, "charging" to charging, "saver" to pm.isPowerSaveMode))
                     }
+                    "maker" -> result.success(Build.MANUFACTURER?.lowercase())
                     "nextAlarm" -> {
                         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
                         result.success(am.nextAlarmClock?.triggerTime)

@@ -53,6 +53,24 @@ class MomentBackoff {
     return MomentPlan.send;
   }
 
+  /// Ignored on the same weekday three times running (FR5): that context, like
+  /// Friday evenings, stops for free time; other days carry on.
+  static bool contextStops(List<MomentRecord> history, String day) {
+    final weekday = DateTime.parse(day).weekday;
+    final same = history.where((r) => r.day != day && DateTime.tryParse(r.day)?.weekday == weekday && r.outcome != MomentOutcome.skipped).toList();
+    if (same.length < stopAfter) return false;
+    return same.sublist(same.length - stopAfter).every((r) => r.outcome == MomentOutcome.ignored);
+  }
+
+  /// The key a stopped context is kept under, like "FREE@5" for Fridays.
+  static String contextKey(String kind, String day) => '$kind@${DateTime.parse(day).weekday}';
+
+  static const _weekdays = ['Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays'];
+
+  /// Said once when a context stops.
+  static String contextLine(String day) =>
+      "I'll leave ${_weekdays[DateTime.parse(day).weekday - 1]} alone for free time. Other days carry on as before.";
+
   /// The once-only line when a kind stops.
   static String stoppedLine(String kind) => switch (kind) {
         'MORNING' => "I'll stop the morning message. Turn it back on any time in You, When Ally speaks up.",

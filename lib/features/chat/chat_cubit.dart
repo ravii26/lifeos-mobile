@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../core/api/pending_talk.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/api/api_exception.dart';
@@ -164,9 +166,10 @@ class ChatCubit extends Cubit<ChatState> {
       await _persist(list);
       return reply.reply;
     } on ApiException catch (e) {
-      if (e.statusCode == null) {
-        // Offline or the server is waking: keep the message and send it later.
+      if (e.statusCode == null || e.statusCode == 502 || e.statusCode == 503 || e.statusCode == 504) {
+        // Offline or the server is down or waking: kept on the phone and sent later (CP10).
         _pending.add(message);
+        await PendingTalk.add(message);
         final list = [
           ...withUser,
           const ChatMessage(fromUser: false, text: "You're offline right now. I'll answer this as soon as you're back."),
@@ -203,8 +206,13 @@ class ChatCubit extends Cubit<ChatState> {
 
   /// Sends messages written while offline (called when the app comes back).
   Future<void> retryPending() async {
+    // Also what was kept on the phone: from before the app closed, or typed on a notification.
+    for (final w in await PendingTalk.all()) {
+      if (!_pending.contains(w)) _pending.add(w);
+    }
     while (_pending.isNotEmpty && !state.sending) {
       final next = _pending.removeAt(0);
+      await PendingTalk.drop(next);
       // Drop the "you're offline" placeholder and the duplicate user line.
       final msgs = [...state.messages];
       final i = msgs.lastIndexWhere((m) => m.fromUser && m.text == next);

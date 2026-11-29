@@ -29,6 +29,7 @@ import 'day_shape.dart';
 import 'morning_card.dart';
 import '../../core/life/day_learning.dart' show DayLearning, Night;
 import 'errands_card.dart';
+import 'quiet_notes.dart';
 import 'food_today_card.dart';
 import 'now_life_section.dart';
 import 'today_sheets.dart';
@@ -566,6 +567,8 @@ class _TodayScreenState extends State<TodayScreen> {
                       style: AllyType.h1(color: c.ink)),
                 ]),
                 if (s.fromSaved) const AllyBanner("You're offline. This is the copy saved on this phone."),
+                if (widget.repo == null) const NotificationsOffNote(),
+                if (_loaded && NightCard.showsAt(now)) NightCard(items: _items, now: now),
                 if (modeWords(s.mode).isNotEmpty)
                   AllyCard(
                     padding: const EdgeInsets.fromLTRB(Sp.x4, Sp.x3, Sp.x2, Sp.x3),

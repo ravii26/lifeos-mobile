@@ -199,8 +199,11 @@ class _FreeTimeSheetState extends State<FreeTimeSheet> {
               ),
             const SizedBox(width: Sp.x2),
             Expanded(
-              child: AllyButton('Rest instead',
-                  kind: AllyButtonKind.ghost, wide: true, onPressed: () => Navigator.of(context).pop()),
+              child: AllyButton('Rest instead', kind: AllyButtonKind.ghost, wide: true, onPressed: () {
+                // Rest by choice counts in the week story (GY12); best effort.
+                widget.repo.restChosen().catchError((_) {});
+                Navigator.of(context).pop();
+              }),
             ),
           ]),
         ],

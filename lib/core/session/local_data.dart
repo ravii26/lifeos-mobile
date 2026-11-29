@@ -25,6 +25,10 @@ class LocalData {
     'ally_wake_check_v1', // WakeCheckStore.askedKey: the early-morning question, asked once
     'ally_wake_before_v1', // WakeCheckStore.beforeKey: wake time before a routine change
     'ally_morning_put_away_v1', // morning_card.dart: "Not today" on the morning card
+    'ally_notifications_off_told_v1', // quiet_notes.dart: notifications off, said once
+    'ally_tz_sent_v1', // TimezoneSync.sentKey: the time zone last sent
+    'ally_pending_talk_v1', // PendingTalk.key: words told offline, not sent yet
+    'ally_morning_moved_v1', // the day this morning's plans moved to the evening
     'ally_moment_tuning_v1', // MomentTuning.key: versions of messages kept
     'first_run_draft_v2', // the words typed in setup, if left midway
     'ally_first_run_seen',

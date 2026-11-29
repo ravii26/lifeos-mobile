@@ -67,7 +67,7 @@ class ApiClient {
       flushQueue();
       return data;
     } on ApiException catch (e) {
-      if (e.statusCode == null && OfflineStore.shouldCache(path)) {
+      if (_unreachable(e) && OfflineStore.shouldCache(path)) {
         final cached = await offline.readCached(path, q);
         if (cached != null) {
           servingFromCache = true;
@@ -96,8 +96,8 @@ class ApiClient {
       flushQueue();
       return data;
     } on ApiException catch (e) {
-      // No status code = the request never reached the server.
-      if (queueOffline && e.statusCode == null && body is! FormData) {
+      // No status code = the request never reached the server; 502-504 = the server is down (TC11).
+      if (queueOffline && _unreachable(e) && body is! FormData) {
         await offline.enqueue(QueuedAction(method, path, body, DateTime.now()));
         throw QueuedOfflineException();
       }
@@ -124,7 +124,7 @@ class ApiClient {
           remaining.removeAt(0);
           sent++;
         } on ApiException catch (e) {
-          if (e.statusCode == null) break; // still offline
+          if (_unreachable(e)) break; // still offline, or the server is still down
           remaining.removeAt(0); // rejected; skip it
         }
       }
@@ -173,6 +173,9 @@ class ApiClient {
     };
     return ApiException(fallback, statusCode: status);
   }
+
+  /// Offline, or the server is down or waking (a gateway answer): the phone's copy stands in.
+  static bool _unreachable(ApiException e) => e.statusCode == null || e.statusCode == 502 || e.statusCode == 503 || e.statusCode == 504;
 
   /// Drops null query params so we don't send `?status=null`.
   Map<String, dynamic>? _clean(Map<String, dynamic>? q) {

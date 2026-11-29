@@ -590,6 +590,23 @@ class _AreaPageState extends State<AreaPage> {
         placesRefresh.value++;
         await _reload();
         if (themed.mounted) showAllyToast(themed, '${m.title} is the current milestone again.');
+        return;
+      }
+      // The last milestone: the goal is reached (GL5). After the moment, one question.
+      if (r.next == null && themed.mounted && _mode != AreaMode.rest) {
+        final rest = await showAllySheet<bool>(
+          themed,
+          builder: (ctx) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('${g.title}: reached', style: AllyType.h2(color: ctx.ac.ink)),
+            const SizedBox(height: Sp.x1),
+            Text('Keep ${_area.name} going, or let it rest for a while? Either is fine.', style: AllyType.body(color: ctx.ac.muted)),
+            const SizedBox(height: Sp.x4),
+            AllyButton('Keep it going', wide: true, onPressed: () => Navigator.of(ctx).pop(false)),
+            const SizedBox(height: Sp.x2),
+            AllyButton('Rest the area', kind: AllyButtonKind.secondary, wide: true, onPressed: () => Navigator.of(ctx).pop(true)),
+          ]),
+        );
+        if (rest == true && themed.mounted) await _setMode(themed, AreaMode.rest);
       }
     } on ApiException catch (e) {
       if (themed.mounted) showAllyToast(themed, e.message);
