@@ -35,7 +35,7 @@ class _Repo implements LifeRepository {
   }
 
   @override
-  Future<List<Map<String, dynamic>>> rulesForToday() async => [
+  Future<List<Map<String, dynamic>>> rulesForToday({List<String> events = const []}) async => [
         {'id': 'n1', 'title': 'Eating out', 'items': ['Eat before you go', 'One sweet, slowly'], 'because': "Asha's birthday party"},
       ];
 

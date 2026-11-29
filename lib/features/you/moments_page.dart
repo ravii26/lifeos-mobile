@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/life/calendar.dart';
+
 import '../../core/notifications/agenda_sync.dart';
 import '../../core/notifications/moment_backoff.dart';
 import '../../core/notifications/moment_tuning.dart';
@@ -32,6 +34,8 @@ class _MomentsPageState extends State<MomentsPage> {
   Set<String> _stopped = const {};
   List<QuietTime> _quiet = const [];
   List<String> _learned = const [];
+  // The phone's calendar, read only (OF7, OF12, LN8).
+  bool? _calendar;
 
   @override
   void initState() {
@@ -44,6 +48,10 @@ class _MomentsPageState extends State<MomentsPage> {
     final b = await MomentBackoff.load();
     final q = await QuietTimes.load();
     final l = await MomentTuning.learned();
+    // The calendar's status never holds the page back.
+    CalendarAccess.granted().then((cal) {
+      if (mounted) setState(() => _calendar = cal);
+    });
     if (!mounted) return;
     setState(() {
       _on = {for (final r in _rows) r.$1: SetupStore.allows(m, r.$1)};
@@ -124,6 +132,26 @@ class _MomentsPageState extends State<MomentsPage> {
                 ]),
               ),
           ]),
+          AllyCard(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('Your calendar', style: AllyType.eyebrow(color: c.faint)),
+              const SizedBox(height: Sp.x1),
+              Text(
+                _calendar == true
+                    ? 'On, read only. Messages wait until a meeting ends, and a rule of yours that fits an event comes 30 minutes before it.'
+                    : 'Read only, from this phone. Messages would wait until a meeting ends, and a rule of yours that fits an event would come before it.',
+                style: AllyType.body(color: c.muted),
+              ),
+              if (_calendar == false) ...[
+                const SizedBox(height: Sp.x3),
+                AllyButton('Allow the calendar', kind: AllyButtonKind.secondary, wide: true, onPressed: () async {
+                  await CalendarAccess.ask();
+                  await Future<void>.delayed(const Duration(seconds: 2));
+                  await _load();
+                }),
+              ],
+            ]),
+          ),
           AllyCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text('Quiet times', style: AllyType.eyebrow(color: c.faint)),

@@ -20,6 +20,28 @@ class AllyDevice {
     }
   }
 
+  /// Calendar events between [from] and [to], read only, or null without the
+  /// calendar permission: (title, start, end, allDay, busy).
+  static Future<List<({String title, DateTime start, DateTime end, bool allDay, bool busy})>?> calendarEvents(DateTime from, DateTime to) async {
+    try {
+      final raw = await _channel.invokeMethod<List<Object?>>('calendarEvents', {'from': from.millisecondsSinceEpoch, 'to': to.millisecondsSinceEpoch});
+      if (raw == null) return null;
+      return [
+        for (final e in raw)
+          if (e is List && e.length >= 5)
+            (
+              title: '${e[0]}',
+              start: DateTime.fromMillisecondsSinceEpoch((e[1] as num).toInt()),
+              end: DateTime.fromMillisecondsSinceEpoch((e[2] as num).toInt()),
+              allDay: e[3] == true,
+              busy: e[4] == true,
+            ),
+      ];
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// The phone's maker in lower case ("vivo", "xiaomi", "samsung"), or null.
   static Future<String?> maker() async {
     try {

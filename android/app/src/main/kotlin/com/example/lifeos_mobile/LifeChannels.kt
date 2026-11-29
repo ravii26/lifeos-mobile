@@ -43,6 +43,20 @@ class LifeChannels(private val activity: Activity) {
             result.success(tryStart(intent))
         }
 
+        // "ally/calendar": read-only calendar access (OF7, OF12, LN8). The events
+        // themselves are read in the ally_device plugin, also in the background.
+        MethodChannel(messenger, "ally/calendar").setMethodCallHandler { call, result ->
+            val granted = activity.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
+            when (call.method) {
+                "status" -> result.success(granted)
+                "ask" -> {
+                    if (!granted) activity.requestPermissions(arrayOf(Manifest.permission.READ_CALENDAR), ASK_CALENDAR)
+                    result.success(granted)
+                }
+                else -> result.notImplemented()
+            }
+        }
+
         MethodChannel(messenger, "ally/record").setMethodCallHandler { call, result ->
             when (call.method) {
                 "start" -> {
@@ -137,5 +151,6 @@ class LifeChannels(private val activity: Activity) {
 
     companion object {
         private const val ASK_MIC = 4712
+        private const val ASK_CALENDAR = 4713
     }
 }

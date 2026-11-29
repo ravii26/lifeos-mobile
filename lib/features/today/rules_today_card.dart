@@ -1,3 +1,4 @@
+import 'package:ally_device/ally_device.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -40,8 +41,19 @@ class _RulesTodayCardState extends State<RulesTodayCard> {
   }
 
   Future<void> _load() async {
+    await _loadWith(const []);
+    // Then with today's meetings from the phone's calendar, when allowed (OF7).
     try {
-      final rules = await widget.repo.rulesForToday();
+      final now = DateTime.now();
+      final cal = await AllyDevice.calendarEvents(now, DateTime(now.year, now.month, now.day + 1, 12)) ?? const [];
+      final titles = [for (final e in cal) if (!e.allDay) e.title];
+      if (titles.isNotEmpty) await _loadWith(titles);
+    } catch (_) {}
+  }
+
+  Future<void> _loadWith(List<String> events) async {
+    try {
+      final rules = await widget.repo.rulesForToday(events: events);
       final prefs = await SharedPreferences.getInstance();
       if (!mounted) return;
       setState(() {

@@ -1368,6 +1368,22 @@ class LifeRepository {
   /// Today by part of the day, this week, goals, habits.
   Future<Map<String, dynamic>> plan() async => (await _api.get('/now/plan')) as Map<String, dynamic>;
 
+  /// For upcoming calendar events (titles only), the rule of theirs that fits each (OF7, LN8).
+  Future<List<({String title, String at, String rule, List<String> items})>> rulesForEvents(List<({String title, String at})> events) async {
+    final data = await _api.post('/ally-notes/rules-for-events', body: {
+      'events': [for (final e in events) {'title': e.title, 'at': e.at}],
+    }) as Json;
+    return [
+      for (final m in ((data['matches'] as List?) ?? const []).whereType<Json>())
+        (
+          title: asString(m['title']),
+          at: asString(m['at']),
+          rule: asString(m['rule']),
+          items: ((m['items'] as List?) ?? const []).map((x) => '$x').toList(),
+        ),
+    ];
+  }
+
   /// A late wake: this morning's plans move to the evening, today only (RC5).
   Future<Json> moveMorning() async => (await _api.post('/life/move-morning')) as Json;
 
@@ -1428,7 +1444,11 @@ class LifeRepository {
   }
 
   /// Rules switched on to show before an event, matching something today or tomorrow.
-  Future<List<Json>> rulesForToday() async => ((await _api.get('/ally-notes/for-today')) as List).whereType<Json>().toList();
+  /// [events]: today's calendar titles from the phone, so a rule can meet a meeting (OF7).
+  Future<List<Json>> rulesForToday({List<String> events = const []}) async => ((await _api.get('/ally-notes/for-today',
+              query: events.isEmpty ? null : {'events': events.map((e) => e.replaceAll('|', ' ')).take(20).join('|')})) as List)
+      .whereType<Json>()
+      .toList();
 
   /// Show these rules before a matching event, or stop. Returns the Undo id.
   Future<String?> setWhenNeeded(String id, bool on) async =>

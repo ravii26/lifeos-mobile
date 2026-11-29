@@ -1,6 +1,10 @@
 package ally.device
 
+import android.Manifest
 import android.app.AlarmManager
+import android.content.ContentUris
+import android.content.pm.PackageManager
+import android.provider.CalendarContract
 import android.app.AppOpsManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
@@ -58,6 +62,37 @@ class AllyDevicePlugin : FlutterPlugin {
                         result.success(mapOf("level" to level, "charging" to charging, "saver" to pm.isPowerSaveMode))
                     }
                     "maker" -> result.success(Build.MANUFACTURER?.lowercase())
+                    // Calendar events between two times, read only ([title, begin, end, allDay, busy]).
+                    // Null without the calendar permission. Nothing is changed or sent from here.
+                    "calendarEvents" -> {
+                        if (context.checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) {
+                            return@setMethodCallHandler result.success(null)
+                        }
+                        val from = (call.argument<Number>("from") ?: 0).toLong()
+                        val to = (call.argument<Number>("to") ?: 0).toLong()
+                        val out = ArrayList<List<Any?>>()
+                        try {
+                            val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also {
+                                ContentUris.appendId(it, from)
+                                ContentUris.appendId(it, to)
+                            }.build()
+                            val cols = arrayOf(
+                                CalendarContract.Instances.TITLE,
+                                CalendarContract.Instances.BEGIN,
+                                CalendarContract.Instances.END,
+                                CalendarContract.Instances.ALL_DAY,
+                                CalendarContract.Instances.AVAILABILITY,
+                            )
+                            context.contentResolver.query(uri, cols, null, null, "${CalendarContract.Instances.BEGIN} ASC")?.use { c ->
+                                while (c.moveToNext() && out.size < 60) {
+                                    out.add(listOf(c.getString(0) ?: "", c.getLong(1), c.getLong(2), c.getInt(3) == 1, c.getInt(4) != CalendarContract.Instances.AVAILABILITY_FREE))
+                                }
+                            }
+                            result.success(out)
+                        } catch (e: Exception) {
+                            result.success(null)
+                        }
+                    }
                     "nextAlarm" -> {
                         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
                         result.success(am.nextAlarmClock?.triggerTime)

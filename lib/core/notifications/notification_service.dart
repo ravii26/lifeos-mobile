@@ -22,6 +22,7 @@ import '../di/service_locator.dart';
 import 'package:ally_device/ally_device.dart';
 
 import '../life/alarm.dart' show openAlarm;
+import '../life/calendar.dart';
 import '../life/late_alarm.dart';
 import '../life/morning_shape.dart';
 import 'moment_backoff.dart';
@@ -516,6 +517,9 @@ class NotificationService {
     final night = events == null ? null : lastNight(events, now);
     final holdNow = holdUnasked(await AllyDevice.battery());
     await _maybeLateAlarm(now, events);
+    // The phone's calendar, read only (OF7, OF12, LN8): meetings for the next day and a half.
+    final cal = await AllyDevice.calendarEvents(now, now.add(const Duration(hours: 36))) ?? const <CalEvent>[];
+    await _rulesBeforeEvents(now, cal);
     var slot = 0;
     for (final raw in (agenda['items'] as List? ?? const [])) {
       if (raw is! Map || slot >= _agendaSlots || !SetupStore.allows(moments, '${raw['kind']}')) continue;
@@ -530,6 +534,8 @@ class NotificationService {
       // A free-time message may wait a little (a comparison); none comes inside a quiet time.
       var at = QuietTimes.shift(kind == 'FREE' && version != null ? given.add(Duration(minutes: version)) : given, quiet);
       var title = '${raw['title']}', body = '${raw['body']}';
+      // Inside a meeting: just after it (OF12). A doctor's plan keeps its time (LC6).
+      if (!body.startsWith('As your doctor gave it')) at = afterMeetings(at, cal);
       if (kind == 'MORNING') {
         final shaped = shapeMorning(planned: at, title: title, body: body, night: night, now: now);
         at = shaped.at;
@@ -647,6 +653,59 @@ class NotificationService {
       try {
         await syncAgenda(await getIt<LifeRepository>().agenda());
       } catch (_) {}
+    }
+  }
+
+  /// Rule lines before calendar events (OF7, LN8): ids 9200–9204, each event once.
+  static const ruleBase = 9200;
+  static const _ruleSlots = 5;
+  static const _prefsRulesSent = 'ally_rules_before_sent_v1';
+
+  /// For the next day's events, the rule of theirs that fits comes once, 30 minutes before.
+  Future<void> _rulesBeforeEvents(DateTime now, List<CalEvent> cal) async {
+    try {
+      for (var i = 0; i < _ruleSlots; i++) {
+        await _plugin.cancel(ruleBase + i);
+      }
+      final soon = [
+        for (final e in cal)
+          if (!e.allDay && e.start.isAfter(now) && e.start.isBefore(now.add(const Duration(hours: 24))) && e.title.trim().length >= 2) e,
+      ].take(20).toList();
+      if (soon.isEmpty) return;
+      final sent = ((await _readPref(_prefsRulesSent)) ?? '').split('\n').where((s) => s.isNotEmpty).toSet();
+      final r = await getIt<LifeRepository>().rulesForEvents([for (final e in soon) (title: e.title, at: e.start.toIso8601String())]);
+      var slot = 0;
+      for (final m in r) {
+        if (slot >= _ruleSlots) break;
+        final start = DateTime.tryParse(m.at)?.toLocal();
+        if (start == null) continue;
+        final key = '${m.title}@${m.at}';
+        // Already shown for this event: never again.
+        if (sent.contains(key) && !start.subtract(const Duration(minutes: 30)).isAfter(now)) continue;
+        final at = ruleLineAt(start, now);
+        if (at == null) continue;
+        final line = ruleLine(event: m.title, start: start, rule: m.rule, items: m.items);
+        await _schedule(
+          ruleBase + slot,
+          line.title,
+          line.body,
+          at,
+          details: NotificationDetails(
+            android: AndroidNotificationDetails(_agendaChannel.channelId, _agendaChannel.channelName,
+                channelDescription: _agendaChannel.channelDescription,
+                color: _tint,
+                styleInformation: const BigTextStyleInformation(''),
+                // Event names stay off a lock screen set to hide sensitive content.
+                visibility: NotificationVisibility.private),
+          ),
+          payload: jsonEncode({'k': 'RULE'}),
+        );
+        sent.add(key);
+        slot++;
+      }
+      await _writePref(_prefsRulesSent, sent.toList().reversed.take(60).join('\n'));
+    } catch (_) {
+      // Never in the way of the rest of the agenda.
     }
   }
 
